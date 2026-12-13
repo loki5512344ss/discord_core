@@ -2,3 +2,19 @@
 .env
 *.log
 /site/.hallmark/
+
+# Proprietary Discord artifacts and analysis databases must never be committed
+*.zip
+*.tar.gz
+*.asar
+*.gpr
+*.rep
+phx.strings
+phoenix-official/
+functions.tsv
+ghidra-project/
+ghidra-import.log
+web/modules/
+web/assets/
+discord-research/
+phoenix-audit/
