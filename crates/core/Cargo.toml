@@ -1,0 +1,23 @@
+[package]
+name = "dc-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+[dependencies]
+dc-types.workspace = true
+dc-http.workspace = true
+dc-gateway.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+[dev-dependencies]
+tokio-tungstenite.workspace = true
+futures-util.workspace = true
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+crossterm = "0.29"
+unicode-width = "0.2"
+
+[[example]]
+name = "tui"
+test = true
