@@ -1,18 +1,12 @@
 use crate::HttpError;
+pub use dc_types::RemoteClientInfo;
 use serde_json::Value;
 use std::time::Duration;
-
-/// Best-effort release metadata parsed from the public Discord app page.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RemoteClientInfo {
-    pub build_number: u64,
-    pub version_hash: Option<String>,
-    pub release_channel: Option<String>,
-}
 
 /// Fetch client release metadata from the unauthenticated public app page.
 ///
 /// This is an optional utility; login and Gateway startup never call it.
+/// Apply the result explicitly with [`dc_types::ClientIdentity::with_remote_info`].
 ///
 /// # Errors
 /// Returns an HTTP error if the page cannot be fetched or no longer contains

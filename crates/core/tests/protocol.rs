@@ -1,4 +1,4 @@
-use dc_core::{DiscordCore, Encoding, GatewayConfig, GatewayVersion, Token};
+use dc_core::{Compression, DiscordCore, Encoding, GatewayConfig, GatewayVersion, Token};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::json;
 use tokio::{
@@ -14,13 +14,20 @@ use tokio_tungstenite::{
 };
 
 #[tokio::test]
-async fn facade_defaults_to_etf_v9_and_can_select_json_v10() {
+async fn facade_uses_etf_v9_and_can_select_json_v10_without_compression() {
     for (config, query) in [
-        (GatewayConfig::default(), "v=9&encoding=etf"),
+        (
+            GatewayConfig {
+                compression: Compression::None,
+                ..Default::default()
+            },
+            "v=9&encoding=etf",
+        ),
         (
             GatewayConfig {
                 version: GatewayVersion::V10,
                 encoding: Encoding::Json,
+                compression: Compression::None,
                 ..Default::default()
             },
             "v=10&encoding=json",
@@ -70,18 +77,13 @@ async fn facade_defaults_to_etf_v9_and_can_select_json_v10() {
             while let Some(Ok(_)) = ws.next().await {}
         });
         let core = timeout(Duration::from_secs(3), async {
-            if config == GatewayConfig::default() {
-                DiscordCore::login_with_urls(Token::new("synthetic"), "http://localhost:1", &url)
-                    .await
-            } else {
-                DiscordCore::login_with_urls_and_config(
-                    Token::new("synthetic"),
-                    "http://localhost:1",
-                    &url,
-                    config,
-                )
-                .await
-            }
+            DiscordCore::login_with_urls_and_config(
+                Token::new("synthetic"),
+                "http://localhost:1",
+                &url,
+                config,
+            )
+            .await
         })
         .await
         .unwrap()

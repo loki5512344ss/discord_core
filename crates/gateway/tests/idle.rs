@@ -1,4 +1,4 @@
-use dc_gateway::{Encoding, Gateway, Token};
+use dc_gateway::{Compression, Encoding, Gateway, GatewayConfig, Token};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::json;
 use tokio::{
@@ -34,7 +34,11 @@ async fn heartbeat_runs_without_polling_events() {
             json!({"op":1,"d":null})
         );
     });
-    let gateway = Gateway::connect_with_url(Token::new("synthetic"), &url)
+    let config = GatewayConfig {
+        compression: Compression::None,
+        ..Default::default()
+    };
+    let gateway = Gateway::connect_with_url_and_config(Token::new("synthetic"), &url, config)
         .await
         .unwrap();
     timeout(Duration::from_secs(3), server)

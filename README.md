@@ -102,7 +102,7 @@ contains the full API prefix. Gateway adds `v=9&encoding=etf` by default.
 ## Gateway version and encoding
 
 `GatewayConfig::default()` selects `GatewayVersion::V9`, `Encoding::Etf`,
-and `Compression::None`. `Gateway::connect` / `connect_with_url` and
+and `Compression::ZstdStream`. `Gateway::connect` / `connect_with_url` and
 `DiscordCore::login` / `login_with_urls` use these settings. ETF is sent
 in binary WebSocket messages; JSON remains an explicit fallback setting,
 sent in text messages. There is no automatic encoding switch.
@@ -193,8 +193,8 @@ it has been tested locally without capturing real Phoenix traffic.
 
 The optional `dc_http::fetch_remote_client_info().await` utility fetches the public
 `https://discord.com/app` page without authorization and returns `build_number`,
-plus `version_hash` and `release_channel` when available. The build number can be passed in
-`ClientIdentity { client_build_number: info.build_number, ..Default::default() }`
+plus `version_hash` and `release_channel` when available. Apply the build number and available release channel with
+`ClientIdentity::default().with_remote_info(&info)`
 before configuring HTTP/Gateway clients. This is best-effort: if the site is unavailable or
 changes its HTML format, the function returns `HttpError` without affecting the rest of the library.
 The call is outside the required `login`/`start` path.
@@ -213,12 +213,12 @@ Decompressed bytes are buffered: complete ETF documents are processed in order,
 and an incomplete tail waits for more bytes. JSON uses equivalent streaming parsing.
 On every reconnect (including RESUME), the decoder, buffer, and document queue
 of the previous socket are reset. Outgoing IDENTIFY/RESUME remain uncompressed
-in the selected encoding. Compression is still disabled by default; enable it by setting
-`compression: Compression::ZstdStream` in `GatewayConfig`.
+in the selected encoding. Compression defaults to zstd-stream; use
+`compression: Compression::None` in `GatewayConfig` for debugging or local servers.
 If decoding the zstd stream fails, Gateway reconnects once with
 `compress=zlib-stream` and a new persistent decoder. Explicit
 `Compression::ZlibStream` mode is also available; it uses a continuous zlib stream per
-connection. New Gateway sessions still select zstd only when explicitly configured.
+connection. New Gateway sessions default to zstd-stream.
 
 The ETF codec implements a JSON-compatible subset: UTF-8 strings and keys as
 `BINARY_EXT`, bool/null as atoms `true`/`false`/`nil`, arrays as `LIST_EXT`

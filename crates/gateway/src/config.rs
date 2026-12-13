@@ -37,10 +37,12 @@ pub enum GatewayVersion {
 }
 
 /// Transport compression, with one persistent stream decoder per connection.
+/// Defaults to [`Compression::ZstdStream`], as negotiated in the Electron capture.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Compression {
-    #[default]
+    /// Uncompressed transport for debugging or local servers.
     None,
+    #[default]
     ZstdStream,
     ZlibStream,
 }
@@ -50,6 +52,7 @@ pub enum Compression {
 pub struct GatewayConfig {
     pub version: GatewayVersion,
     pub encoding: Encoding,
+    /// Transport compression. Defaults to zstd-stream.
     pub compression: Compression,
     /// Best-effort capability bits from public Gateway ecosystem sources.
     /// Not confirmed by reverse engineering of the specific desktop client.

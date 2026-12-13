@@ -1,4 +1,6 @@
-use dc_gateway::{Encoding, Event, Gateway, GatewayConfig, GatewayError, GatewayVersion, Token};
+use dc_gateway::{
+    Compression, Encoding, Event, Gateway, GatewayConfig, GatewayError, GatewayVersion, Token,
+};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use tokio::{
@@ -99,7 +101,11 @@ async fn default_v9_etf_hello_identify_heartbeat_and_resume() {
         )
         .await;
     });
-    let mut gateway = Gateway::connect_with_url(Token::new("synthetic"), &url)
+    let config = GatewayConfig {
+        compression: Compression::None,
+        ..Default::default()
+    };
+    let mut gateway = Gateway::connect_with_url_and_config(Token::new("synthetic"), &url, config)
         .await
         .unwrap();
     timeout(Duration::from_secs(5), async {
@@ -130,6 +136,7 @@ async fn selected_v10_etf_survives_resume() {
     });
     let config = GatewayConfig {
         version: GatewayVersion::V10,
+        compression: Compression::None,
         ..Default::default()
     };
     let mut gateway = Gateway::connect_with_url_and_config(Token::new("synthetic"), &url, config)
@@ -156,7 +163,11 @@ async fn malformed_etf_is_a_terminal_protocol_error() {
             .await
             .unwrap();
     });
-    let mut gateway = Gateway::connect_with_url(Token::new("synthetic"), &url)
+    let config = GatewayConfig {
+        compression: Compression::None,
+        ..Default::default()
+    };
+    let mut gateway = Gateway::connect_with_url_and_config(Token::new("synthetic"), &url, config)
         .await
         .unwrap();
     assert!(matches!(

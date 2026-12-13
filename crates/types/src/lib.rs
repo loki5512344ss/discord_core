@@ -15,7 +15,7 @@ pub use message::{
     ReactionEvent, SearchResult,
 };
 pub use snowflake::Snowflake;
-pub use super_properties::{ClientIdentity, SuperProperties};
+pub use super_properties::{ClientIdentity, RemoteClientInfo, SuperProperties};
 pub use user::User;
 
 /// An explicitly supplied authorization value; no implicit prefix is added.

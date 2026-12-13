@@ -74,7 +74,7 @@ async fn zstd_stream_identify_multiple_documents_and_fresh_stream_on_resume() {
                     }
                 }
             });
-            let config = GatewayConfig { encoding, compression: Compression::ZstdStream, ..Default::default() };
+            let config = GatewayConfig { encoding, ..Default::default() };
             let mut gateway = Gateway::connect_with_url_and_config(Token::new("synthetic"), &url, config).await.unwrap();
             assert!(matches!(gateway.next_event().await.unwrap(), Event::Ready(_)));
             assert!(matches!(gateway.next_event().await.unwrap(), Event::Unknown { name, .. } if name == "SECOND"));

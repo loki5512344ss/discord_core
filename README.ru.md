@@ -102,7 +102,7 @@ Authorization используется как есть: для пользова�
 ## Версия и кодировка Gateway
 
 `GatewayConfig::default()` выбирает `GatewayVersion::V9`, `Encoding::Etf`,
-`Compression::None`. `Gateway::connect` / `connect_with_url` и
+`Compression::ZstdStream`. `Gateway::connect` / `connect_with_url` и
 `DiscordCore::login` / `login_with_urls` используют эти настройки. ETF передаётся
 бинарными WebSocket-сообщениями; JSON остаётся явной резервной настройкой,
 передаётся текстовыми сообщениями. Автоматического переключения кодировки нет.
@@ -193,8 +193,8 @@ locale — из `LC_ALL`/`LANG`, приведённая к BCP 47 (`ru_RU.UTF-8`
 
 Опциональная утилита `dc_http::fetch_remote_client_info().await` без авторизации
 загружает публичную страницу `https://discord.com/app` и возвращает `build_number`,
-а также доступные `version_hash` и `release_channel`. Build number можно передать в
-`ClientIdentity { client_build_number: info.build_number, ..Default::default() }`
+а также доступные `version_hash` и `release_channel`. Примените номер сборки и доступный канал релиза через
+`ClientIdentity::default().with_remote_info(&info)`
 перед настройкой HTTP/Gateway клиентов. Это best-effort: если сайт недоступен или
 изменит формат HTML, функция вернёт `HttpError`, не влияя на остальную библиотеку.
 Вызов не входит в обязательный путь `login`/`start`.
@@ -213,13 +213,12 @@ locale — из `LC_ALL`/`LANG`, приведённая к BCP 47 (`ru_RU.UTF-8`
 неполный хвост ждёт следующих байтов. Для JSON действует аналогичный потоковый разбор.
 При каждом reconnect (включая RESUME) декодер сбрасывается вместе с буфером и очередью
 документов предыдущего сокета. Исходящие IDENTIFY/RESUME остаются несжатыми
-в выбранной кодировке. По умолчанию сжатие по-прежнему отключено; для включения
-задайте `compression: Compression::ZstdStream` в `GatewayConfig`.
+в выбранной кодировке. По умолчанию используется zstd-stream; для отладки или локальных серверов
+задайте `compression: Compression::None` в `GatewayConfig`.
 Если декодирование zstd-потока завершается ошибкой, Gateway один раз переподключается
 с `compress=zlib-stream` и новым персистентным декодером. Явный режим
 `Compression::ZlibStream` также доступен; он использует непрерывный zlib-поток на
-соединение. Новые Gateway-сессии по умолчанию продолжают выбирать zstd только при
-явной настройке.
+соединение. Новые Gateway-сессии по умолчанию выбирают zstd-stream.
 
 ETF-кодек реализует совместимое с JSON подмножество: UTF-8 строки и ключи как
 `BINARY_EXT`, bool/null как атомы `true`/`false`/`nil`, массивы как `LIST_EXT`

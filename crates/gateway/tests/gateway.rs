@@ -1,4 +1,6 @@
-use dc_gateway::{Encoding, Event, Gateway, GatewayConfig, GatewayError, PresenceUpdate, Token};
+use dc_gateway::{
+    Compression, Encoding, Event, Gateway, GatewayConfig, GatewayError, PresenceUpdate, Token,
+};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use tokio::{
@@ -113,7 +115,11 @@ async fn identify_after_hello() {
         assert!(positions.windows(2).all(|pair| pair[0] < pair[1]));
         send(&mut ws, ready(&server_url)).await;
     });
-    let mut g = Gateway::connect_with_url(Token::new("synthetic-secret"), &url)
+    let config = GatewayConfig {
+        compression: Compression::None,
+        ..Default::default()
+    };
+    let mut g = Gateway::connect_with_url_and_config(Token::new("synthetic-secret"), &url, config)
         .await
         .unwrap();
     assert!(matches!(next(&mut g).await.unwrap(), Event::Ready(_)));
@@ -142,6 +148,7 @@ async fn identify_accepts_custom_presence_and_configurable_capabilities() {
     });
     let config = GatewayConfig {
         capabilities: 42,
+        compression: Compression::None,
         presence: Some(PresenceUpdate {
             status: "idle".into(),
             since: 1234,
@@ -170,6 +177,7 @@ async fn identify_serializes_absent_presence_as_null() {
     });
     let config = GatewayConfig {
         presence: None,
+        compression: Compression::None,
         ..Default::default()
     };
     let mut gateway = Gateway::connect_with_url_and_config(Token::new("synthetic"), &url, config)
@@ -198,7 +206,11 @@ async fn resumes_after_disconnect() {
         );
         send(&mut ws, json!({"op":0,"s":43,"t":"RESUMED","d":{}})).await;
     });
-    let mut g = Gateway::connect_with_url(Token::new("synthetic-secret"), &url)
+    let config = GatewayConfig {
+        compression: Compression::None,
+        ..Default::default()
+    };
+    let mut g = Gateway::connect_with_url_and_config(Token::new("synthetic-secret"), &url, config)
         .await
         .unwrap();
     next(&mut g).await.unwrap();
@@ -235,7 +247,11 @@ async fn transient_dial_failure_preserves_resume() {
         assert_eq!(auth["d"]["seq"], 42);
         send(&mut ws, json!({"op":0,"s":43,"t":"RESUMED","d":{}})).await;
     });
-    let mut g = Gateway::connect_with_url(Token::new("synthetic-secret"), &url)
+    let config = GatewayConfig {
+        compression: Compression::None,
+        ..Default::default()
+    };
+    let mut g = Gateway::connect_with_url_and_config(Token::new("synthetic-secret"), &url, config)
         .await
         .unwrap();
     next(&mut g).await.unwrap();
@@ -267,7 +283,11 @@ async fn reidentifies_on_invalid_session() {
         );
         send(&mut ws, ready(&server_url)).await;
     });
-    let mut g = Gateway::connect_with_url(Token::new("synthetic-secret"), &url)
+    let config = GatewayConfig {
+        compression: Compression::None,
+        ..Default::default()
+    };
+    let mut g = Gateway::connect_with_url_and_config(Token::new("synthetic-secret"), &url, config)
         .await
         .unwrap();
     next(&mut g).await.unwrap();
@@ -288,7 +308,11 @@ async fn close_4004_is_fatal() {
         .await
         .unwrap();
     });
-    let mut g = Gateway::connect_with_url(Token::new("synthetic-secret"), &url)
+    let config = GatewayConfig {
+        compression: Compression::None,
+        ..Default::default()
+    };
+    let mut g = Gateway::connect_with_url_and_config(Token::new("synthetic-secret"), &url, config)
         .await
         .unwrap();
     assert!(matches!(
@@ -325,7 +349,11 @@ async fn unknown_event_is_not_error() {
         )
         .await;
     });
-    let mut g = Gateway::connect_with_url(Token::new("synthetic-secret"), &url)
+    let config = GatewayConfig {
+        compression: Compression::None,
+        ..Default::default()
+    };
+    let mut g = Gateway::connect_with_url_and_config(Token::new("synthetic-secret"), &url, config)
         .await
         .unwrap();
     assert!(
@@ -355,7 +383,11 @@ async fn heartbeats_track_sequence_and_ack() {
         send(&mut ws, json!({"op":11})).await;
         send(&mut ws, json!({"op":0,"s":43,"t":"DONE","d":{}})).await;
     });
-    let mut g = Gateway::connect_with_url(Token::new("synthetic-secret"), &url)
+    let config = GatewayConfig {
+        compression: Compression::None,
+        ..Default::default()
+    };
+    let mut g = Gateway::connect_with_url_and_config(Token::new("synthetic-secret"), &url, config)
         .await
         .unwrap();
     next(&mut g).await.unwrap();

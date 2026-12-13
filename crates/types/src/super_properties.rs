@@ -11,6 +11,14 @@ const CHROME_VERSION: &str = "152.0.7977.169";
 /// Electron version byte-confirmed alongside [`CHROME_VERSION`]; update manually.
 const ELECTRON_VERSION: &str = "44.12.0";
 
+/// Best-effort release metadata parsed from the public Discord app page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemoteClientInfo {
+    pub build_number: u64,
+    pub version_hash: Option<String>,
+    pub release_channel: Option<String>,
+}
+
 /// Release information supplied by the application embedding `dc-types`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClientIdentity {
@@ -20,6 +28,38 @@ pub struct ClientIdentity {
     pub native_build_number: Option<u64>,
     pub client_launch_id: String,
     pub launch_signature: String,
+}
+
+impl ClientIdentity {
+    /// Apply explicitly fetched release metadata without making a network request.
+    ///
+    /// Replaces the client build number and, when supplied, the release channel.
+    /// Other identity fields are preserved. The web bundle's `version_hash` is
+    /// not the desktop `client_version` and has no matching identity field.
+    /// Fetching metadata remains the caller's choice; login never fetches it.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use dc_types::{ClientIdentity, RemoteClientInfo};
+    ///
+    /// let info = RemoteClientInfo {
+    ///     build_number: 693686,
+    ///     version_hash: Some("abc123".into()),
+    ///     release_channel: Some("stable".into()),
+    /// };
+    /// let identity = ClientIdentity::default().with_remote_info(&info);
+    /// assert_eq!(identity.client_build_number, 693686);
+    /// assert_eq!(identity.release_channel, "stable");
+    /// ```
+    #[must_use]
+    pub fn with_remote_info(mut self, info: &RemoteClientInfo) -> Self {
+        self.client_build_number = info.build_number;
+        if let Some(channel) = &info.release_channel {
+            self.release_channel.clone_from(channel);
+        }
+        self
+    }
 }
 
 impl Default for ClientIdentity {

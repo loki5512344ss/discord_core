@@ -1,4 +1,4 @@
-use dc_core::{DiscordCore, Encoding, Event, GatewayConfig, Snowflake, Token};
+use dc_core::{Compression, DiscordCore, Encoding, Event, GatewayConfig, Snowflake, Token};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::json;
 use tokio::{
@@ -56,6 +56,7 @@ async fn setup() -> (
             &url,
             GatewayConfig {
                 encoding: Encoding::Json,
+                compression: Compression::None,
                 ..Default::default()
             },
         ),
@@ -146,6 +147,7 @@ async fn chat_gateway_updates_are_visible_when_event_is_published() {
         &url,
         GatewayConfig {
             encoding: Encoding::Json,
+            compression: Compression::None,
             ..Default::default()
         },
     )
@@ -244,6 +246,7 @@ async fn fatal_gateway_error_closes_current_and_late_subscribers() {
         &url,
         GatewayConfig {
             encoding: Encoding::Json,
+            compression: Compression::None,
             ..Default::default()
         },
     )
@@ -310,6 +313,7 @@ async fn typed_dispatch_updates_state_before_publication() {
         &url,
         GatewayConfig {
             encoding: Encoding::Json,
+            compression: Compression::None,
             ..Default::default()
         },
     )
