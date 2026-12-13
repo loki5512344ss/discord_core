@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The transport, zstd-stream, discord_core wiki</title>
+<meta name="description" content="Why two decoding theories failed against real Gateway traffic, and the one persistent-decoder architecture that actually runs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script>(function(){document.documentElement.classList.add("js");try{var m=localStorage.getItem("mode");if(m)document.documentElement.dataset.mode=m;}catch(e){}})();</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container">
+    <a href="../" class="wordmark" aria-label="discord_core, home">discord<span>_</span>core</a>
+    <ul class="nav-links">
+      <li><a href="../#method">method</a></li>
+      <li><a href="../#ledger">ledger</a></li>
+      <li><a href="./" aria-current="page">wiki</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="lang-switch"><span class="lang-current" aria-current="true">en</span><span class="lang-sep">/</span><a class="lang-link" href="../ru/wiki/compression.html">ru</a></div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+      <a href="../#ledger" class="nav-cta">home ledger</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="container wiki-shell">
+    <aside class="wiki-side">
+      <p class="eyebrow">on this page</p>
+      <ul>
+        <li><a href="#theories">two wrong theories</a></li>
+        <li><a href="#real">what actually runs</a></li>
+        <li><a href="#open">still open</a></li>
+      </ul>
+    </aside>
+    <article class="wiki-article">
+      <p class="wiki-kicker">wiki / finding 02</p>
+      <h1>The transport, zstd-stream.</h1>
+      <p class="lede">Discord’s Gateway negotiates <code>compress=zstd-stream</code>. Decoding it correctly took two wrong theories first.</p>
+
+      <h2 id="theories">Two wrong theories</h2>
+      <p>The obvious reading of “stream” compression is that each WebSocket message is its own zstd frame. It isn’t: decoding any single message alone fails with <code>unknown frame descriptor</code>.</p>
+      <p>The second guess was one decompressor object, fed every message in order. That failed too, differently: <code>cannot use a decompressobj multiple times</code>, a library-level complaint that the object thinks it already reached the end of a frame.</p>
+
+      <h2 id="real">What actually runs</h2>
+      <p>Decompiling <code>discord/crates/gateway/src/compression.rs</code> (function at <code>0x162853e0</code>) settled it. The struct keeps one persistent decoder slot; a sentinel value of <code>-1</code> means “not created yet.” Once created, it is never torn down on a normal message, only on a separate, clearly-marked reconnect path.</p>
+      <div class="mono-block">param_2[0x13]  // decoder handle, -1 = none
+LAB_1638550d:  // reconnect/RESUME: tears it down, resets counters
+…everything else: feed, grow buffer, repeat</div>
+      <p><span class="tag is-confirmed">confirmed</span> One streaming decoder, alive for the whole socket connection, fed every incoming message as one more chunk of the same continuous stream. Message boundaries and zstd frame boundaries are unrelated; only reconnect resets it.</p>
+      <p>That also explains both earlier failures without inventing a different compression scheme: a lone message was never a complete frame, and the second attempt’s crash looks like a bug in how it was driven, not evidence of anything exotic.</p>
+
+      <h2 id="open">Still open</h2>
+      <p>Before the very first frame, the decoder appears to read one to three header bytes we haven’t fully placed, most likely a dictionary ID or a skippable-frame marker. It hasn’t blocked an implementation, so it stays open rather than guessed at.</p>
+
+      <div class="wiki-close">
+        <span class="tag is-confirmed">confirmed</span>
+        <p>discord_core’s <code>ZstdStream</code> follows this exactly: one persistent decoder per connection, reset only on reconnect, with a matching <code>zlib-stream</code> fallback for when the real client’s own logs show it giving up on zstd.</p>
+      </div>
+
+      <div class="wiki-nav-pair">
+        <a href="./fingerprint.html">previous: the client fingerprint</a>
+        <a href="./comparison.html">next: Electron versus Phoenix</a>
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <a href="../" class="wordmark-big">discord<span>_</span>core</a>
+    <div class="footer-grid">
+      <ul class="footer-links">
+        <li><a href="../#method">method</a></li>
+        <li><a href="../#ledger">ledger</a></li>
+        <li><a href="./">wiki</a></li>
+      </ul>
+      <p class="footer-note">Source code: kept private for now.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  toggle.addEventListener("click", function () {
+    var current = root.dataset.mode || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = current === "dark" ? "light" : "dark";
+    root.dataset.mode = next;
+    try { localStorage.setItem("mode", next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

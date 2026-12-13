@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вики, discord_core</title>
+<meta name="description" content="Каждая подтверждённая или предположительная находка о протоколе за discord_core, по одной статье на находку.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../wiki/style.css">
+<script>(function(){document.documentElement.classList.add("js");try{var m=localStorage.getItem("mode");if(m)document.documentElement.dataset.mode=m;}catch(e){}})();</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container">
+    <a href="../" class="wordmark" aria-label="discord_core, главная">discord<span>_</span>core</a>
+    <ul class="nav-links">
+      <li><a href="../#method">метод</a></li>
+      <li><a href="../#ledger">реестр</a></li>
+      <li><a href="./" aria-current="page">вики</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="lang-switch"><a class="lang-link" href="../../wiki/">en</a><span class="lang-sep">/</span><span class="lang-current" aria-current="true">ru</span></div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Переключить тёмную и светлую тему">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+      <a href="../#ledger" class="nav-cta">к реестру</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="container">
+    <section class="section-s">
+      <h1 class="wiki-index-title">Одна статья на одну находку.</h1>
+      <p class="wiki-index-lede">Каждая страница содержит один факт, доказанный своими байтами.</p>
+      <div class="wiki-grid">
+        <a class="wiki-card" href="./fingerprint.html">
+          <h2>Отпечаток клиента</h2>
+          <p>SuperProperties, X-Super-Properties и полезная нагрузка IDENTIFY: 26 полей в порядке их сериализации бинарником.</p>
+          <span class="tag is-confirmed">почти всё подтверждено</span>
+        </a>
+        <a class="wiki-card" href="./compression.html">
+          <h2>Транспорт: zstd-stream</h2>
+          <p>Почему две гипотезы декодирования провалились, и какая архитектура декодера работает на самом деле.</p>
+          <span class="tag is-confirmed">подтверждено</span>
+        </a>
+        <a class="wiki-card" href="./comparison.html">
+          <h2>Electron против Phoenix</h2>
+          <p>Один клиент это веб-страница в двух небольших архивах. Другой это один нативный бинарник на 1007 крейтов.</p>
+          <span class="tag is-confirmed">подтверждено</span>
+        </a>
+        <a class="wiki-card" href="./routes.html">
+          <h2>REST-поверхность, по доказательности</h2>
+          <p>Документация, строка или декомпиляция: не каждый перечисленный маршрут доказан одинаково надёжно.</p>
+          <span class="tag is-unverified">смешанная доказательность</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <a href="../" class="wordmark-big">discord<span>_</span>core</a>
+    <div class="footer-grid">
+      <ul class="footer-links">
+        <li><a href="../#method">метод</a></li>
+        <li><a href="../#ledger">реестр</a></li>
+        <li><a href="./">вики</a></li>
+      </ul>
+      <p class="footer-note">Исходный код: пока закрыт.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  toggle.addEventListener("click", function () {
+    var current = root.dataset.mode || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = current === "dark" ? "light" : "dark";
+    root.dataset.mode = next;
+    try { localStorage.setItem("mode", next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

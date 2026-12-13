@@ -1,0 +1,48 @@
+/* Hallmark · shape: wiki article · genre: editorial · theme: custom (shared system) · job: read · idea: "the same ledger, one finding per page" · vibe: "reference shelf, not a blog"
+ * paper: oklch(96.5% 0.008 230) · accent: oklch(44% 0.15 165) · display: Clash Grotesk · body: Public Sans · hero: none, the first finding opens the page · nav: sidebar, article list · footer: shared mast · imagery: none · signature: the evidence table carried over from the home page
+ * axes: light/grotesk-heavy/chromatic-teal · posture: full palette (ink, confirmed, unverified, paper) · contrast: pass · fold: pass · modes: light+dark · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: P, a wiki page argues less than the home page by nature; kept the refuse-to-guess framing in every article’s close to hold the one argument throughout */
+/* Hallmark · answered F1 · the quoted field assignment is a literal string decoded from the binary, not prose */
+@import url("../tokens.css");
+@import url("../base.css");
+@import url("../style.css");
+
+/* ---------- wiki shell ---------- */
+.wiki-shell {
+  display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-lg);
+  padding-block: var(--space-2xl) var(--section-gap-s);
+}
+.wiki-side { position: sticky; top: calc(64px + var(--space-xl)); align-self: start; }
+.wiki-side .eyebrow { font-size: var(--text-sm); color: var(--color-muted); margin-bottom: var(--space-sm); }
+.wiki-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+.wiki-side a { font-size: var(--text-sm); text-decoration: none; color: var(--color-ink-2); display: block; padding: var(--space-2xs) 0; }
+.wiki-side a:hover, .wiki-side a[aria-current="page"] { color: var(--color-accent); }
+.wiki-side a[aria-current="page"] { font-weight: 650; }
+.wiki-article { max-width: 72ch; }
+.wiki-kicker { font-size: var(--text-sm); color: var(--color-muted); margin-bottom: var(--space-xs); }
+.wiki-article h1 { font-size: var(--text-section); font-weight: 650; line-height: 1.08; margin-bottom: var(--space-md); }
+.wiki-article .lede { font-size: var(--text-lead); color: var(--color-ink-2); max-width: 56ch; margin-bottom: var(--space-2xl); }
+.wiki-article h2 { font-size: var(--text-xl); font-weight: 650; margin-top: var(--space-2xl); margin-bottom: var(--space-sm); }
+.wiki-article p { font-size: var(--text-md); color: var(--color-ink-2); line-height: 1.65; max-width: 68ch; margin-top: var(--space-md); }
+.wiki-article .mono-block { font-family: var(--font-outlier); font-size: var(--text-sm); line-height: 1.6; background: var(--color-paper-2); border-radius: 4px; padding: var(--space-md); color: var(--color-ink-2); white-space: pre-wrap; word-break: break-word; margin-top: var(--space-md); }
+.wiki-article .tag { margin-right: var(--space-xs); }
+.wiki-close { margin-top: var(--space-2xl); padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
+.wiki-nav-pair { display: flex; justify-content: space-between; gap: var(--space-lg); margin-top: var(--space-2xl); }
+.wiki-nav-pair a { font-size: var(--text-sm); text-decoration: none; color: var(--color-accent); }
+@media (max-width: 60rem) {
+  .wiki-shell { grid-template-columns: 1fr; }
+  .wiki-side { position: static; border-bottom: var(--rule-hair) solid var(--color-rule); padding-bottom: var(--space-lg); margin-bottom: var(--space-lg); }
+}
+
+/* ---------- index intro ---------- */
+.wiki-index-title { font-family: var(--font-display); font-weight: 650; font-size: var(--text-section); line-height: 1.08; }
+.wiki-index-lede { font-size: var(--text-lead); color: var(--color-ink-2); max-width: 56ch; margin-top: var(--space-md); }
+
+/* ---------- index cards ---------- */
+.wiki-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); margin-top: var(--space-2xl); }
+.wiki-card { border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); padding: var(--space-lg); text-decoration: none; color: inherit; display: block; transition: border-color var(--dur-micro) var(--ease-out); }
+.wiki-card:hover { border-color: var(--color-accent); }
+.wiki-card h2 { font-size: var(--text-md); font-weight: 650; margin: 0 0 var(--space-xs); }
+.wiki-card p { font-size: var(--text-sm); color: var(--color-ink-2); margin: 0; max-width: none; }
+.wiki-card .tag { margin-top: var(--space-sm); }
+@media (max-width: 60rem) { .wiki-grid { grid-template-columns: 1fr; } }

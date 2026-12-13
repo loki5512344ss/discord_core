@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Отпечаток клиента, вики discord_core</title>
+<meta name="description" content="SuperProperties, X-Super-Properties и IDENTIFY: структура из 26 полей, которую собирает клиент Discord, поле за полем.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../wiki/style.css">
+<script>(function(){document.documentElement.classList.add("js");try{var m=localStorage.getItem("mode");if(m)document.documentElement.dataset.mode=m;}catch(e){}})();</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container">
+    <a href="../" class="wordmark" aria-label="discord_core, главная">discord<span>_</span>core</a>
+    <ul class="nav-links">
+      <li><a href="../#method">метод</a></li>
+      <li><a href="../#ledger">реестр</a></li>
+      <li><a href="./" aria-current="page">вики</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="lang-switch"><a class="lang-link" href="../../wiki/fingerprint.html">en</a><span class="lang-sep">/</span><span class="lang-current" aria-current="true">ru</span></div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Переключить тёмную и светлую тему">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+      <a href="../#ledger" class="nav-cta">к реестру</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="container wiki-shell">
+    <aside class="wiki-side">
+      <p class="eyebrow">на этой странице</p>
+      <ul>
+        <li><a href="#struct">структура</a></li>
+        <li><a href="#confirmed">что подтверждено</a></li>
+        <li><a href="#runtime">что вычисляется во время работы</a></li>
+        <li><a href="#headers">заголовки рядом</a></li>
+      </ul>
+    </aside>
+    <article class="wiki-article">
+      <p class="wiki-kicker">вики / находка 01</p>
+      <h1>Отпечаток клиента.</h1>
+      <p class="lede">Каждый клиент Discord отправляет структуру SuperProperties с каждым запросом и в IDENTIFY. Мы нашли точный порядок её полей внутри самого бинарника Phoenix.</p>
+
+      <h2 id="struct">Где она находится</h2>
+      <p>Она передаётся дважды: как JSON в base64 в HTTP-заголовке <code>X-Super-Properties</code> при каждом запросе, и как ETF внутри <code>IDENTIFY.d.properties</code> в Gateway. Обе копии несут одну и ту же структуру, поэтому клиент, у которого они разошлись, легко поймать.</p>
+
+      <h2 id="confirmed">Что подтверждено</h2>
+      <p>Поиск буквальной строки <code>"SuperProperties"</code> в таблице строк бинарника привёл к функции-конструктору. Два присваивания видны прямо в декомпилированном коде:</p>
+      <div class="mono-block">browser = "Discord Client";  // 0x067e6b78, 14 bytes
+design_id = 4;                // literal in the constructor</div>
+      <p><span class="tag is-confirmed">подтверждено</span> Порядок полей, все 26 имён, подтверждён так же: по последовательности вызовов самого сериализатора, а не угадыванием.</p>
+
+      <h2 id="runtime">Что вычисляется во время работы</h2>
+      <p>Остальные 24 поля не являются константами. Сам клиент Discord собирает их так же, как любая нативная Linux-программа: <code>os_version</code> через <code>uname</code>, <code>system_locale</code> через окружение локали, <code>display_server</code> и <code>window_manager</code> через <code>WAYLAND_DISPLAY</code> и <code>/etc/os-release</code>. discord_core делает то же самое, вместо того чтобы копировать слепок чужой машины.</p>
+      <p>У <code>release_channel</code> было единственное исключение, от которого мы легко отказались: его таблица соответствий лежит в <code>.data.rel.ro</code> и заполняется динамическим линковщиком при загрузке, то есть не читается из статических байтов файла. Его значения (<code>stable</code>, <code>ptb</code>, <code>canary</code>) и так известны публично.</p>
+
+      <h2 id="headers">Заголовки рядом</h2>
+      <p>В той же области бинарника нашёлся точный формат <code>browser_user_agent</code>, байт в байт:</p>
+      <div class="mono-block">Mozilla/5.0 ({OS}) AppleWebKit/537.36 (KHTML, like Gecko) {BROWSER}/{VERSION} Chrome/{CHROME_VER} Electron/{ELECTRON_VER} Safari/537.36</div>
+      <p>Даже клиент, построенный на замену Electron, всё равно называет себя Electron в собственном User-Agent, ради любой серверной проверки, которая его ожидает. Точные версии в этой сборке: Chrome 152.0.7977.169, Electron 44.12.0.</p>
+      <p>Там же нашлись, но намеренно не вошли в discord_core: <code>X-Fingerprint</code>, который выглядит как значение, выдаваемое сервером, а не вычисляемое клиентом, и <code>X-Discord-TC</code>, чей смысл мы так и не установили. Угаданное значение для любого из них было бы хуже, чем не отправлять ничего.</p>
+
+      <div class="wiki-close">
+        <span class="tag is-unverified">предположительно</span>
+        <p>Не всё здесь имеет одинаковый вес. <code>capabilities: 16381</code> и объект <code>presence</code> по умолчанию являются публичным соглашением из сообщества реверс-инжиниринга, а не тем, что мы нашли именно в этом бинарнике. Они везде помечены соответствующим образом там, где discord_core их использует.</p>
+      </div>
+
+      <div class="wiki-nav-pair">
+        <a href="./">все находки</a>
+        <a href="./compression.html">далее: транспорт, zstd-stream</a>
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <a href="../" class="wordmark-big">discord<span>_</span>core</a>
+    <div class="footer-grid">
+      <ul class="footer-links">
+        <li><a href="../#method">метод</a></li>
+        <li><a href="../#ledger">реестр</a></li>
+        <li><a href="./">вики</a></li>
+      </ul>
+      <p class="footer-note">Исходный код: пока закрыт.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  toggle.addEventListener("click", function () {
+    var current = root.dataset.mode || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = current === "dark" ? "light" : "dark";
+    root.dataset.mode = next;
+    try { localStorage.setItem("mode", next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

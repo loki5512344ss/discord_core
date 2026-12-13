@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Транспорт zstd-stream, вики discord_core</title>
+<meta name="description" content="Почему две гипотезы декодирования провалились на реальном трафике Gateway, и какая архитектура постоянного декодера работает на самом деле.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../wiki/style.css">
+<script>(function(){document.documentElement.classList.add("js");try{var m=localStorage.getItem("mode");if(m)document.documentElement.dataset.mode=m;}catch(e){}})();</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container">
+    <a href="../" class="wordmark" aria-label="discord_core, главная">discord<span>_</span>core</a>
+    <ul class="nav-links">
+      <li><a href="../#method">метод</a></li>
+      <li><a href="../#ledger">реестр</a></li>
+      <li><a href="./" aria-current="page">вики</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="lang-switch"><a class="lang-link" href="../../wiki/compression.html">en</a><span class="lang-sep">/</span><span class="lang-current" aria-current="true">ru</span></div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Переключить тёмную и светлую тему">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+      <a href="../#ledger" class="nav-cta">к реестру</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="container wiki-shell">
+    <aside class="wiki-side">
+      <p class="eyebrow">на этой странице</p>
+      <ul>
+        <li><a href="#theories">две неверные гипотезы</a></li>
+        <li><a href="#real">что работает на самом деле</a></li>
+        <li><a href="#open">всё ещё открыто</a></li>
+      </ul>
+    </aside>
+    <article class="wiki-article">
+      <p class="wiki-kicker">вики / находка 02</p>
+      <h1>Транспорт: zstd-stream.</h1>
+      <p class="lede">Gateway Discord договаривается о <code>compress=zstd-stream</code>. Прежде чем декодировать его правильно, пришлось пройти через две неверные гипотезы.</p>
+
+      <h2 id="theories">Две неверные гипотезы</h2>
+      <p>Самое очевидное прочтение потокового («stream») сжатия: каждое сообщение WebSocket это отдельный zstd-кадр. Это не так: декодирование любого отдельного сообщения проваливается с ошибкой <code>unknown frame descriptor</code>.</p>
+      <p>Вторая догадка: один объект-декомпрессор, которому по порядку скармливают все сообщения. Это тоже провалилось, но иначе, с ошибкой <code>cannot use a decompressobj multiple times</code>: жалоба на уровне библиотеки о том, что объект думает, будто уже дошёл до конца кадра.</p>
+
+      <h2 id="real">Что работает на самом деле</h2>
+      <p>Декомпиляция <code>discord/crates/gateway/src/compression.rs</code> (функция по адресу <code>0x162853e0</code>) всё прояснила. Структура хранит один постоянный слот декодера; значение-часовой <code>-1</code> означает «ещё не создан». После создания он никогда не разрушается на обычном сообщении, только на отдельном, явно помеченном пути переподключения.</p>
+      <div class="mono-block">param_2[0x13]  // decoder handle, -1 = none
+LAB_1638550d:  // reconnect/RESUME: tears it down, resets counters
+…everything else: feed, grow buffer, repeat</div>
+      <p><span class="tag is-confirmed">подтверждено</span> Один потоковый декодер живёт всё время соединения по сокету, получая каждое входящее сообщение как ещё один кусок одного и того же непрерывного потока. Границы сообщений и границы zstd-кадров никак не связаны; сбрасывает его только переподключение.</p>
+      <p>Это же объясняет оба прежних провала без выдумывания другой схемы сжатия: отдельное сообщение никогда не было полным кадром, а сбой во второй попытке похож на ошибку в том, как им управляли, а не на свидетельство чего-то экзотического.</p>
+
+      <h2 id="open">Всё ещё открыто</h2>
+      <p>Перед самым первым кадром декодер, похоже, читает от одного до трёх байт заголовка, которые мы так и не определили до конца: вероятно, ID словаря или маркер пропускаемого кадра. Это не помешало реализации, так что вопрос остаётся открытым, а не угаданным.</p>
+
+      <div class="wiki-close">
+        <span class="tag is-confirmed">подтверждено</span>
+        <p><code>ZstdStream</code> в discord_core устроен точно так же: один постоянный декодер на соединение, сбрасывается только при переподключении, с соответствующим запасным вариантом <code>zlib-stream</code> на случай, когда логи настоящего клиента показывают отказ от zstd.</p>
+      </div>
+
+      <div class="wiki-nav-pair">
+        <a href="./fingerprint.html">назад: отпечаток клиента</a>
+        <a href="./comparison.html">далее: Electron против Phoenix</a>
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <a href="../" class="wordmark-big">discord<span>_</span>core</a>
+    <div class="footer-grid">
+      <ul class="footer-links">
+        <li><a href="../#method">метод</a></li>
+        <li><a href="../#ledger">реестр</a></li>
+        <li><a href="./">вики</a></li>
+      </ul>
+      <p class="footer-note">Исходный код: пока закрыт.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  toggle.addEventListener("click", function () {
+    var current = root.dataset.mode || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = current === "dark" ? "light" : "dark";
+    root.dataset.mode = next;
+    try { localStorage.setItem("mode", next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

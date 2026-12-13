@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Electron против Phoenix, вики discord_core</title>
+<meta name="description" content="Чем старая оболочка Electron отличается от нативного клиента Phoenix, по байтам каждого бинарника.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../wiki/style.css">
+<script>(function(){document.documentElement.classList.add("js");try{var m=localStorage.getItem("mode");if(m)document.documentElement.dataset.mode=m;}catch(e){}})();</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container">
+    <a href="../" class="wordmark" aria-label="discord_core, главная">discord<span>_</span>core</a>
+    <ul class="nav-links">
+      <li><a href="../#method">метод</a></li>
+      <li><a href="../#ledger">реестр</a></li>
+      <li><a href="./" aria-current="page">вики</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="lang-switch"><a class="lang-link" href="../../wiki/comparison.html">en</a><span class="lang-sep">/</span><span class="lang-current" aria-current="true">ru</span></div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Переключить тёмную и светлую тему">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+      <a href="../#ledger" class="nav-cta">к реестру</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="container wiki-shell">
+    <aside class="wiki-side">
+      <p class="eyebrow">на этой странице</p>
+      <ul>
+        <li><a href="#shell">оболочка</a></li>
+        <li><a href="#hosts">какие хосты видны каждому</a></li>
+        <li><a href="#telemetry">крэши и телеметрия</a></li>
+        <li><a href="#unchecked">что мы не проверили</a></li>
+      </ul>
+    </aside>
+    <article class="wiki-article">
+      <p class="wiki-kicker">вики / находка 03</p>
+      <h1>Electron против Phoenix.</h1>
+      <p class="lede">Один клиент это веб-страница. Другой это один нативный бинарник.</p>
+
+      <h2 id="shell">Оболочка</h2>
+      <p>Сборка Electron 1.0.171 это два небольших JS-архива: <code>app.asar</code> на 4 МБ и <code>core.asar</code> на 2 МБ. Её интерфейс это веб-клиент, загружаемый с <code>discord.com</code> при запуске. Сборка Phoenix 2.0.101321 это один нативный бинарник на Rust, примерно 416 МБ, построенный на GPUI, со всем интерфейсом на диске: около 5600 исходных файлов в 1007 крейтах.</p>
+      <p>У каждой стороны свои нативные модули. Electron несёт <code>discord_voice</code>, <code>discord_krisp</code> и <code>discord_erlpack</code> среди прочих. Phoenix несёт <code>libdiscord_media_core.so</code>, вспомогательный модуль проверки кодеков и собственные файлы моделей Krisp <code>.kef</code>. Electron встраивает собственный Chromium; Phoenix встраивает CEF под именем <code>discord_cef-0</code>, используемый только для веб-контента внутри в остальном нативного интерфейса.</p>
+      <div class="mono-block">Electron: app.asar 4MB + core.asar 2MB, UI loaded from discord.com
+Phoenix:  one binary ~416MB, UI on disk, 1007 crates</div>
+      <p><span class="tag is-confirmed">подтверждено</span> Каждая цифра выше получена замером самого архива или бинарника и чтением его собственных имён модулей и крейтов.</p>
+
+      <h2 id="hosts">Какие хосты видны каждому</h2>
+      <p>Собственный код Electron обращается примерно к 30 хостам: <code>discord.com</code>, <code>cdn.discordapp.com</code>, хост приёма Sentry. В строках Phoenix их около 270, потому что интерфейс, раньше живший на веб-странице, теперь живёт в бинарнике: <code>gateway.discord.gg</code>, <code>media.discordapp.net</code>, хосты платежей и интеграций.</p>
+      <p>Phoenix также называет хосты, которых оболочка никогда не показывает: staging-шлюз, хост Datadog с путём <code>/apm/traces</code> рядом с ним, отдельный хост дизайн-инструментов. Ни в одном из бинарников нет ни одного захардкоженного IPv4-адреса; каждое похожее на число совпадение оказывалось номером версии или OID.</p>
+
+      <h2 id="telemetry">Крэши и телеметрия</h2>
+      <p>Electron отправляет крэши в Sentry; его <code>build_info.json</code> называет <code>sentryRelease</code>. У Phoenix нет ни одного хоста Sentry в строках. Вместо этого он несёт собственный обработчик крэшей, крейт <code>crash-reporter</code>, 56 упоминаний <code>minidump</code> и строки Datadog APM.</p>
+      <p><span class="tag is-confirmed">подтверждено</span> Оба конвейера взяты из собственных строк и имён крейтов каждой сборки.</p>
+
+      <h2 id="unchecked">Что мы не проверили</h2>
+      <p>Собственный веб-клиентский JS Electron никогда не лежал на диске, поэтому его код протокола ни разу не сравнивался с Phoenix построчно. Живой трафик с работающего Phoenix тоже не снимался. Несколько переменных окружения, похожих на переключатели встроенного захвата, включая <code>LIBDISCORD_NET_CAPTURE_AT_LAUNCH</code>, читаются одной функцией, но результат больше нигде не используется: переключатель, которым они управляли, в этой сборке ведёт в никуда. Подтверждённый отрицательный результат, а не догадка.</p>
+
+      <div class="wiki-close">
+        <span class="tag is-confirmed">подтверждено</span>
+        <p>Ничто на этой странице не заимствовано как соглашение откуда-то ещё. Каждое число, хост и имя крейта получены замером или чтением настоящих архивов Electron и настоящего бинарника Phoenix.</p>
+      </div>
+
+      <div class="wiki-nav-pair">
+        <a href="./compression.html">назад: транспорт, zstd-stream</a>
+        <a href="./routes.html">далее: REST-поверхность</a>
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <a href="../" class="wordmark-big">discord<span>_</span>core</a>
+    <div class="footer-grid">
+      <ul class="footer-links">
+        <li><a href="../#method">метод</a></li>
+        <li><a href="../#ledger">реестр</a></li>
+        <li><a href="./">вики</a></li>
+      </ul>
+      <p class="footer-note">Исходный код: пока закрыт.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  toggle.addEventListener("click", function () {
+    var current = root.dataset.mode || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = current === "dark" ? "light" : "dark";
+    root.dataset.mode = next;
+    try { localStorage.setItem("mode", next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

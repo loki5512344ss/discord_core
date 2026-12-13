@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>discord_core, reverse-engineered byte by byte</title>
+<meta name="description" content="A from-scratch client for Discord’s real protocol, rebuilt by decompiling the official binary. Every claim here cites the byte that proves it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script>(function(){document.documentElement.classList.add("js");try{var m=localStorage.getItem("mode");if(m)document.documentElement.dataset.mode=m;}catch(e){}})();</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container">
+    <a href="#top" class="wordmark" aria-label="discord_core, home">discord<span>_</span>core</a>
+    <ul class="nav-links">
+      <li><a href="#method">method</a></li>
+      <li><a href="#struct">the struct</a></li>
+      <li><a href="#ledger">ledger</a></li>
+      <li><a href="#numbers">numbers</a></li>
+      <li><a href="./wiki/">wiki</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="lang-switch"><span class="lang-current" aria-current="true">en</span><span class="lang-sep">/</span><a class="lang-link" href="./ru/">ru</a></div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+      <a href="#ledger" class="nav-cta">see the evidence</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero container">
+    <div class="hero-copy hero-enter">
+      <h1>We read Discord’s binary, not its docs.</h1>
+      <p class="lede">Every fact below cites the exact offset that proves it.</p>
+      <div class="hero-actions">
+        <a href="#ledger" class="btn-primary">See the evidence</a>
+        <span class="hero-note">Source: private.</span>
+      </div>
+    </div>
+    <div class="decoder hero-enter" aria-label="Live decode of a confirmed string from the client binary">
+      <div class="decoder-head">
+        <span>discord-phoenix, .rodata</span>
+        <span class="tag is-confirmed">confirmed</span>
+      </div>
+      <div class="decoder-bytes" aria-hidden="true">
+        <span class="byte">44</span><span class="byte">69</span><span class="byte">73</span><span class="byte">63</span>
+        <span class="byte">6f</span><span class="byte">72</span><span class="byte">64</span><span class="byte">20</span>
+        <span class="byte">43</span><span class="byte">6c</span><span class="byte">69</span><span class="byte">65</span>
+        <span class="byte">6e</span><span class="byte">74</span>
+      </div>
+      <div class="decoder-arrow">decodes to</div>
+      <div class="decoder-out">"Discord Client"</div>
+      <div class="decoder-foot">
+        <span class="offset">offset 0x067e6b78, 14 bytes</span>
+        <span class="offset">browser field, SuperProperties</span>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- METHOD -->
+  <section class="section container reveal" id="method">
+    <div class="section-head">
+      <h2>How we turned bytes into facts.</h2>
+      <p class="section-intro">Four stages, run on one real string.</p>
+    </div>
+    <div class="chain">
+      <div class="chain-step">
+        <h3>The string</h3>
+        <p>A browser identity, sitting in the string table.</p>
+        <div class="mono-block">"Discord Client"
+len 14, .rodata
+0x067e6b78</div>
+      </div>
+      <div class="chain-step">
+        <h3>The reference</h3>
+        <p>One load in the code points straight at it.</p>
+        <div class="mono-block">ref at ea7e147
+-> 0x16e97c7a</div>
+      </div>
+      <div class="chain-step">
+        <h3>The decompile</h3>
+        <p>Ghidra turns that function back into readable C.</p>
+        <div class="mono-block">browser = "Discord Client";
+design_id = 4;</div>
+      </div>
+      <div class="chain-step is-last">
+        <h3>The fact</h3>
+        <p>Two struct fields, confirmed down to the byte.</p>
+        <div class="mono-block">SuperProperties {
+  browser, design_id, ..
+}</div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- SIGNATURE: THE STRUCT -->
+  <section class="section container reveal" id="struct">
+    <div class="section-head">
+      <h2>The struct Discord’s client actually builds.</h2>
+      <p class="section-intro">26 fields, in the exact order the binary serializes them.</p>
+    </div>
+    <div class="struct-panel">
+      <div class="struct-row"><span class="idx">01</span><span class="field">os</span><span></span></div>
+      <div class="struct-row"><span class="idx">02</span><span class="field">browser</span><span class="tag is-confirmed">confirmed</span></div>
+      <div class="struct-row"><span class="idx">03</span><span class="field">release_channel</span><span></span></div>
+      <div class="struct-row"><span class="idx">04</span><span class="field">client_version</span><span></span></div>
+      <div class="struct-row"><span class="idx">05</span><span class="field">os_version</span><span></span></div>
+      <div class="struct-row"><span class="idx">06</span><span class="field">os_version_is_release<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">07</span><span class="field">os_sdk_version<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">08</span><span class="field">os_arch</span><span></span></div>
+      <div class="struct-row"><span class="idx">09</span><span class="field">app_arch</span><span></span></div>
+      <div class="struct-row"><span class="idx">10</span><span class="field">system_locale</span><span></span></div>
+      <div class="struct-row"><span class="idx">11</span><span class="field">has_client_mods<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">12</span><span class="field">design_id</span><span class="tag is-confirmed">confirmed</span></div>
+      <div class="struct-row"><span class="idx">13</span><span class="field">client_launch_id</span><span></span></div>
+      <div class="struct-row"><span class="idx">14</span><span class="field">browser_user_agent</span><span></span></div>
+      <div class="struct-row"><span class="idx">15</span><span class="field">browser_version</span><span></span></div>
+      <div class="struct-row"><span class="idx">16</span><span class="field">window_manager<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">17</span><span class="field">distro<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">18</span><span class="field">runtime_environment<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">19</span><span class="field">display_server<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">20</span><span class="field">os_build_revision<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">21</span><span class="field">client_build_number</span><span></span></div>
+      <div class="struct-row"><span class="idx">22</span><span class="field">native_build_number<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">23</span><span class="field">client_event_source</span><span></span></div>
+      <div class="struct-row"><span class="idx">24</span><span class="field">launch_signature</span><span></span></div>
+      <div class="struct-row"><span class="idx">25</span><span class="field">client_heartbeat_session_id<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">26</span><span class="field">client_app_state</span><span></span></div>
+    </div>
+    <p class="ledger-note">Only two of these are hardcoded; the rest Discord computes at runtime, and so do we.</p>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ZSTD DISCOVERY -->
+  <section class="section container reveal">
+    <div class="section-head">
+      <h2>A decoder that never resets.</h2>
+      <p class="section-intro">Two theories failed before the decompiled binary explained why.</p>
+    </div>
+    <div class="theory-pair">
+      <div class="theory is-wrong">
+        <h3>Theory one: independent frames</h3>
+        <p>Every message, decoded alone. Failure: “unknown frame descriptor.”</p>
+      </div>
+      <div class="theory is-wrong">
+        <h3>Theory two: one shared decoder</h3>
+        <p>One decompressor, reused. Failure: “cannot use a decompressobj multiple times.”</p>
+      </div>
+    </div>
+    <div class="theory-pair">
+      <div class="theory is-right is-full">
+        <h3>What the decompiled client actually does</h3>
+        <p>One streaming decoder, alive for the whole connection, fed every message as one more chunk. Rebuilt only on reconnect.</p>
+        <span class="addr">confirmed by decompiling 0x16283c40, discord-phoenix</span>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- LEDGER -->
+  <section class="section container reveal" id="ledger">
+    <div class="section-head">
+      <h2>A ledger, not a changelog.</h2>
+      <p class="section-intro">Five rows from the full record, each one marked.</p>
+    </div>
+    <div class="ledger">
+      <table>
+        <thead>
+          <tr><th>fact</th><th>status</th><th>evidence</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="fact">browser: "Discord Client"</td>
+            <td><span class="tag is-confirmed">confirmed</span></td>
+            <td class="evidence">literal string, offset 0x067e6b78, 14 bytes</td>
+          </tr>
+          <tr>
+            <td class="fact">design_id: 4</td>
+            <td><span class="tag is-confirmed">confirmed</span></td>
+            <td class="evidence">literal assignment in the decompiled constructor</td>
+          </tr>
+          <tr>
+            <td class="fact">Chrome 152.0.7977.169, Electron 44.12.0</td>
+            <td><span class="tag is-confirmed">confirmed</span></td>
+            <td class="evidence">exact version strings, same .rodata region</td>
+          </tr>
+          <tr>
+            <td class="fact">Sec-Fetch-Site: same-origin</td>
+            <td><span class="tag is-confirmed">confirmed</span></td>
+            <td class="evidence">header value found beside its own name</td>
+          </tr>
+          <tr>
+            <td class="fact">capabilities bitmask: 16381</td>
+            <td><span class="tag is-unverified">best-effort</span></td>
+            <td class="evidence">public convention; not found in this binary</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ledger-note">The ledger runs longer.</p>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- NUMBERS -->
+  <section class="section container reveal" id="numbers">
+    <div class="section-head">
+      <h2>What actually runs.</h2>
+    </div>
+    <div class="numbers">
+      <div class="number-cell"><div class="figure num" data-count="94">0</div><div class="label">tests passing, none against a real server</div></div>
+      <div class="number-cell"><div class="figure num" data-count="4">0</div><div class="label">crates: core, gateway, http, types</div></div>
+      <div class="number-cell"><div class="figure num" data-count="0">0</div><div class="label">network calls in the test suite</div></div>
+      <div class="number-cell"><div class="figure num" data-count="26">0</div><div class="label">confirmed fields in the fingerprint struct</div></div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- WHAT WE WON'T FAKE -->
+  <section class="section-s container reveal">
+    <div class="section-head">
+      <h2>What we refuse to guess.</h2>
+      <p class="section-intro">Honesty about what we actually know, field by field.</p>
+    </div>
+    <ul class="refuse-list">
+      <li><span class="mark">&times;</span><span>A header that looked server-issued. A guess here is worse than silence.</span></li>
+      <li><span class="mark">&times;</span><span>A lead that, once checked, pointed at unrelated code.</span></li>
+      <li><span class="mark">&times;</span><span>A number true the day we read it, presented as current.</span></li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <a href="#top" class="wordmark-big">discord<span>_</span>core</a>
+    <div class="footer-grid">
+      <ul class="footer-links">
+        <li><a href="#method">method</a></li>
+        <li><a href="#struct">the struct</a></li>
+        <li><a href="#ledger">ledger</a></li>
+        <li><a href="#numbers">numbers</a></li>
+        <li><a href="./wiki/">wiki</a></li>
+      </ul>
+      <p class="footer-note">Source code: kept private for now.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  toggle.addEventListener("click", function () {
+    var current = root.dataset.mode || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = current === "dark" ? "light" : "dark";
+    root.dataset.mode = next;
+    try { localStorage.setItem("mode", next); } catch (e) {}
+  });
+
+  var reveals = document.querySelectorAll(".reveal");
+  if (reduced || !("IntersectionObserver" in window)) {
+    reveals.forEach(function (el) { el.classList.add("is-visible"); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.2 });
+    reveals.forEach(function (el) { io.observe(el); });
+  }
+
+  var counters = document.querySelectorAll("[data-count]");
+  if (reduced || !("IntersectionObserver" in window)) {
+    counters.forEach(function (el) { el.textContent = el.dataset.count; });
+  } else {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var el = entry.target;
+        var target = parseInt(el.dataset.count, 10);
+        cio.unobserve(el);
+        if (target === 0) { el.textContent = "0"; return; }
+        var start = performance.now();
+        var duration = 700;
+        function tick(now) {
+          var p = Math.min(1, (now - start) / duration);
+          el.textContent = Math.round(p * target);
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }, { threshold: 0.4 });
+    counters.forEach(function (el) { cio.observe(el); });
+  }
+})();
+</script>
+
+</body>
+</html>

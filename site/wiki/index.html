@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wiki, discord_core</title>
+<meta name="description" content="Every confirmed or best-effort protocol finding behind discord_core, one article per claim.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script>(function(){document.documentElement.classList.add("js");try{var m=localStorage.getItem("mode");if(m)document.documentElement.dataset.mode=m;}catch(e){}})();</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container">
+    <a href="../" class="wordmark" aria-label="discord_core, home">discord<span>_</span>core</a>
+    <ul class="nav-links">
+      <li><a href="../#method">method</a></li>
+      <li><a href="../#ledger">ledger</a></li>
+      <li><a href="./" aria-current="page">wiki</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="lang-switch"><span class="lang-current" aria-current="true">en</span><span class="lang-sep">/</span><a class="lang-link" href="../ru/wiki/">ru</a></div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+      <a href="../#ledger" class="nav-cta">home ledger</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="container">
+    <section class="section-s">
+      <h1 class="wiki-index-title">One article per finding.</h1>
+      <p class="wiki-index-lede">Each page is one fact, proved by its own bytes.</p>
+      <div class="wiki-grid">
+        <a class="wiki-card" href="./fingerprint.html">
+          <h2>The client fingerprint</h2>
+          <p>SuperProperties, X-Super-Properties and the IDENTIFY payload: 26 fields, in the order the binary serializes them.</p>
+          <span class="tag is-confirmed">mostly confirmed</span>
+        </a>
+        <a class="wiki-card" href="./compression.html">
+          <h2>The transport, zstd-stream</h2>
+          <p>Why two decoding theories failed, and the one persistent-decoder architecture that actually runs.</p>
+          <span class="tag is-confirmed">confirmed</span>
+        </a>
+        <a class="wiki-card" href="./comparison.html">
+          <h2>Electron versus Phoenix</h2>
+          <p>One client is a web page shipped in two small archives. The other is one native binary, 1,007 crates deep.</p>
+          <span class="tag is-confirmed">confirmed</span>
+        </a>
+        <a class="wiki-card" href="./routes.html">
+          <h2>The REST surface, by evidence</h2>
+          <p>Doc, string, or decompiled: not every route we list carries the same weight of proof.</p>
+          <span class="tag is-unverified">mixed evidence</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <a href="../" class="wordmark-big">discord<span>_</span>core</a>
+    <div class="footer-grid">
+      <ul class="footer-links">
+        <li><a href="../#method">method</a></li>
+        <li><a href="../#ledger">ledger</a></li>
+        <li><a href="./">wiki</a></li>
+      </ul>
+      <p class="footer-note">Source code: kept private for now.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  toggle.addEventListener("click", function () {
+    var current = root.dataset.mode || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = current === "dark" ? "light" : "dark";
+    root.dataset.mode = next;
+    try { localStorage.setItem("mode", next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

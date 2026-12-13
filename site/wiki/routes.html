@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The REST surface, discord_core wiki</title>
+<meta name="description" content="Three tiers of evidence for Phoenix’s REST routes, from a doc page to a decompiled function.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script>(function(){document.documentElement.classList.add("js");try{var m=localStorage.getItem("mode");if(m)document.documentElement.dataset.mode=m;}catch(e){}})();</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container">
+    <a href="../" class="wordmark" aria-label="discord_core, home">discord<span>_</span>core</a>
+    <ul class="nav-links">
+      <li><a href="../#method">method</a></li>
+      <li><a href="../#ledger">ledger</a></li>
+      <li><a href="./" aria-current="page">wiki</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="lang-switch"><span class="lang-current" aria-current="true">en</span><span class="lang-sep">/</span><a class="lang-link" href="../ru/wiki/routes.html">ru</a></div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+      <a href="../#ledger" class="nav-cta">home ledger</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="container wiki-shell">
+    <aside class="wiki-side">
+      <p class="eyebrow">on this page</p>
+      <ul>
+        <li><a href="#tiers">three tiers of evidence</a></li>
+        <li><a href="#routes">a handful of routes</a></li>
+        <li><a href="#limits">the limit of a string</a></li>
+      </ul>
+    </aside>
+    <article class="wiki-article">
+      <p class="wiki-kicker">wiki / finding 04</p>
+      <h1>The REST surface, by evidence.</h1>
+      <p class="lede">Not every route we list was decompiled. Here is exactly which ones were.</p>
+
+      <h2 id="tiers">Three tiers of evidence</h2>
+      <p>Every route fact here carries one of three tags, and they are not equal. Doc means the shape came from the public docs.discord.food reference, never checked against Phoenix. String means the literal path or field text sits somewhere in Phoenix’s own table, which proves the text exists and nothing about method or response. Decompiled means a real function at a named address was read back into C, the only tier that confirms behavior.</p>
+
+      <h2 id="routes">A handful of routes</h2>
+      <p><strong>Create or open a DM.</strong> <code>POST /users/@me/channels</code>. The path string sits in Phoenix’s table; the request and response shape come from the docs. Neither has been decompiled.</p>
+      <p><span class="tag is-unverified">doc and string only</span></p>
+
+      <p><strong>Create a thread from a message</strong>, at <code>0x165e003b</code>, and <strong>create a thread without one</strong>, at <code>0x165df3e7</code>, both decompile cleanly and format a real path byte for byte.</p>
+      <div class="mono-block">0x165e003b -> "/channels/{}/messages/{}/threads"
+0x165df3e7 -> "/channels/{}/threads"</div>
+      <p><span class="tag is-confirmed">confirmed, path only</span> Both paths are decompiled, not guessed. Neither function’s JSON field names were recovered; the request body for both still comes from the docs.</p>
+
+      <p><strong>Add and remove a reaction.</strong> The string table confirms only the shared fragment <code>/reactions</code>. The full path, the percent-encoding and the response all come from the docs.</p>
+      <p><span class="tag is-unverified">doc and string only</span></p>
+
+      <p><strong>Search.</strong> Two candidate functions exist for guild and private search. Both failed to decompile, Ghidra reporting overlapping-instruction errors on each. An honest negative result: the whole query schema here is doc-tier only.</p>
+      <p><span class="tag is-unverified">doc only, decompile failed</span></p>
+
+      <p><strong>Acknowledge a message as read.</strong> A function at <code>0x165a2529</code> decompiles cleanly and serializes three real fields.</p>
+      <div class="mono-block">0x165a2529 serializes: token, last_viewed, flags</div>
+      <p><span class="tag is-confirmed">confirmed, fields only</span> Those three names are decompiled fact. Binding this function to the endpoint by name isn’t proven the same way, so the path and response stay doc-tier.</p>
+
+      <h2 id="limits">The limit of a string</h2>
+      <p>docs.discord.food describes the public API as documented, not Phoenix’s own implementation. A path fragment in a string table confirms the text exists; it confirms nothing about which function uses it or what the server sends back. Where this page says doc-tier, read the shape as a placeholder, not a reverse-engineered fact.</p>
+
+      <div class="wiki-close">
+        <span class="tag is-unverified">best-effort</span>
+        <p>Most of the REST surface discord_core implements still rests on this doc tier. That is stated plainly everywhere it applies, not smoothed over.</p>
+      </div>
+
+      <div class="wiki-nav-pair">
+        <a href="./comparison.html">previous: Electron versus Phoenix</a>
+        <a href="./">all findings</a>
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <a href="../" class="wordmark-big">discord<span>_</span>core</a>
+    <div class="footer-grid">
+      <ul class="footer-links">
+        <li><a href="../#method">method</a></li>
+        <li><a href="../#ledger">ledger</a></li>
+        <li><a href="./">wiki</a></li>
+      </ul>
+      <p class="footer-note">Source code: kept private for now.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  toggle.addEventListener("click", function () {
+    var current = root.dataset.mode || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = current === "dark" ? "light" : "dark";
+    root.dataset.mode = next;
+    try { localStorage.setItem("mode", next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>discord_core: разобрано по байту</title>
+<meta name="description" content="Клиент для настоящего протокола Discord, написанный с нуля по декомпиляции официального бинарника. Каждое утверждение здесь ссылается на байт, который его доказывает.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<script>(function(){document.documentElement.classList.add("js");try{var m=localStorage.getItem("mode");if(m)document.documentElement.dataset.mode=m;}catch(e){}})();</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container">
+    <a href="#top" class="wordmark" aria-label="discord_core, главная">discord<span>_</span>core</a>
+    <ul class="nav-links">
+      <li><a href="#method">метод</a></li>
+      <li><a href="#struct">структура</a></li>
+      <li><a href="#ledger">реестр</a></li>
+      <li><a href="#numbers">цифры</a></li>
+      <li><a href="./wiki/">вики</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="lang-switch"><a class="lang-link" href="../">en</a><span class="lang-sep">/</span><span class="lang-current" aria-current="true">ru</span></div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Переключить тёмную и светлую тему">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+      <a href="#ledger" class="nav-cta">к доказательствам</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero container">
+    <div class="hero-copy hero-enter">
+      <h1>Мы читали бинарник Discord, а не доки.</h1>
+      <p class="lede">Каждый факт ниже подтверждён точным смещением в бинарнике.</p>
+      <div class="hero-actions">
+        <a href="#ledger" class="btn-primary">Смотреть доказательства</a>
+        <span class="hero-note">Исходники: пока закрыты.</span>
+      </div>
+    </div>
+    <div class="decoder hero-enter" aria-label="Живое декодирование подтверждённой строки из клиентского бинарника">
+      <div class="decoder-head">
+        <span>discord-phoenix, .rodata</span>
+        <span class="tag is-confirmed">подтверждено</span>
+      </div>
+      <div class="decoder-bytes" aria-hidden="true">
+        <span class="byte">44</span><span class="byte">69</span><span class="byte">73</span><span class="byte">63</span>
+        <span class="byte">6f</span><span class="byte">72</span><span class="byte">64</span><span class="byte">20</span>
+        <span class="byte">43</span><span class="byte">6c</span><span class="byte">69</span><span class="byte">65</span>
+        <span class="byte">6e</span><span class="byte">74</span>
+      </div>
+      <div class="decoder-arrow">декодируется в</div>
+      <div class="decoder-out">"Discord Client"</div>
+      <div class="decoder-foot">
+        <span class="offset">смещение 0x067e6b78, 14 байт</span>
+        <span class="offset">поле browser, SuperProperties</span>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- METHOD -->
+  <section class="section container reveal" id="method">
+    <div class="section-head">
+      <h2>Как мы превратили байты в факты.</h2>
+      <p class="section-intro">Четыре этапа на одной настоящей строке.</p>
+    </div>
+    <div class="chain">
+      <div class="chain-step">
+        <h3>Строка</h3>
+        <p>Идентификатор браузера в таблице строк.</p>
+        <div class="mono-block">"Discord Client"
+len 14, .rodata
+0x067e6b78</div>
+      </div>
+      <div class="chain-step">
+        <h3>Ссылка</h3>
+        <p>Одна загрузка в коде указывает прямо на неё.</p>
+        <div class="mono-block">ref at ea7e147
+-> 0x16e97c7a</div>
+      </div>
+      <div class="chain-step">
+        <h3>Декомпиляция</h3>
+        <p>Ghidra превращает эту функцию обратно в читаемый C.</p>
+        <div class="mono-block">browser = "Discord Client";
+design_id = 4;</div>
+      </div>
+      <div class="chain-step is-last">
+        <h3>Факт</h3>
+        <p>Два поля структуры, подтверждённые побайтово.</p>
+        <div class="mono-block">SuperProperties {
+  browser, design_id, ..
+}</div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- SIGNATURE: THE STRUCT -->
+  <section class="section container reveal" id="struct">
+    <div class="section-head">
+      <h2>Структура, которую реально собирает клиент Discord.</h2>
+      <p class="section-intro">26 полей, в том порядке, в котором их сериализует бинарник.</p>
+    </div>
+    <div class="struct-panel">
+      <div class="struct-row"><span class="idx">01</span><span class="field">os</span><span></span></div>
+      <div class="struct-row"><span class="idx">02</span><span class="field">browser</span><span class="tag is-confirmed">подтверждено</span></div>
+      <div class="struct-row"><span class="idx">03</span><span class="field">release_channel</span><span></span></div>
+      <div class="struct-row"><span class="idx">04</span><span class="field">client_version</span><span></span></div>
+      <div class="struct-row"><span class="idx">05</span><span class="field">os_version</span><span></span></div>
+      <div class="struct-row"><span class="idx">06</span><span class="field">os_version_is_release<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">07</span><span class="field">os_sdk_version<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">08</span><span class="field">os_arch</span><span></span></div>
+      <div class="struct-row"><span class="idx">09</span><span class="field">app_arch</span><span></span></div>
+      <div class="struct-row"><span class="idx">10</span><span class="field">system_locale</span><span></span></div>
+      <div class="struct-row"><span class="idx">11</span><span class="field">has_client_mods<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">12</span><span class="field">design_id</span><span class="tag is-confirmed">подтверждено</span></div>
+      <div class="struct-row"><span class="idx">13</span><span class="field">client_launch_id</span><span></span></div>
+      <div class="struct-row"><span class="idx">14</span><span class="field">browser_user_agent</span><span></span></div>
+      <div class="struct-row"><span class="idx">15</span><span class="field">browser_version</span><span></span></div>
+      <div class="struct-row"><span class="idx">16</span><span class="field">window_manager<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">17</span><span class="field">distro<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">18</span><span class="field">runtime_environment<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">19</span><span class="field">display_server<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">20</span><span class="field">os_build_revision<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">21</span><span class="field">client_build_number</span><span></span></div>
+      <div class="struct-row"><span class="idx">22</span><span class="field">native_build_number<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">23</span><span class="field">client_event_source</span><span></span></div>
+      <div class="struct-row"><span class="idx">24</span><span class="field">launch_signature</span><span></span></div>
+      <div class="struct-row"><span class="idx">25</span><span class="field">client_heartbeat_session_id<span class="opt">?</span></span><span></span></div>
+      <div class="struct-row"><span class="idx">26</span><span class="field">client_app_state</span><span></span></div>
+    </div>
+    <p class="ledger-note">Только два из них зашиты в код; остальные Discord вычисляет во время работы, как и мы.</p>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ZSTD DISCOVERY -->
+  <section class="section container reveal">
+    <div class="section-head">
+      <h2>Декодер, который никогда не сбрасывается.</h2>
+      <p class="section-intro">Две гипотезы провалились, пока декомпилированный бинарник не объяснил почему.</p>
+    </div>
+    <div class="theory-pair">
+      <div class="theory is-wrong">
+        <h3>Гипотеза первая: независимые кадры</h3>
+        <p>Каждое сообщение декодируется отдельно. Ошибка: «unknown frame descriptor».</p>
+      </div>
+      <div class="theory is-wrong">
+        <h3>Гипотеза вторая: один общий декодер</h3>
+        <p>Один декомпрессор, используется повторно. Ошибка: «cannot use a decompressobj multiple times».</p>
+      </div>
+    </div>
+    <div class="theory-pair">
+      <div class="theory is-right is-full">
+        <h3>Что на самом деле делает декомпилированный клиент</h3>
+        <p>Один потоковый декодер живёт всё соединение, получая каждое сообщение как ещё один кусок потока. Пересоздаётся только при переподключении.</p>
+        <span class="addr">подтверждено декомпиляцией 0x16283c40, discord-phoenix</span>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- LEDGER -->
+  <section class="section container reveal" id="ledger">
+    <div class="section-head">
+      <h2>Реестр, а не список изменений.</h2>
+      <p class="section-intro">Пять строк из полной записи, каждая помечена.</p>
+    </div>
+    <div class="ledger">
+      <table>
+        <thead>
+          <tr><th>факт</th><th>статус</th><th>доказательство</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="fact">browser: "Discord Client"</td>
+            <td><span class="tag is-confirmed">подтверждено</span></td>
+            <td class="evidence">буквальная строка, смещение 0x067e6b78, 14 байт</td>
+          </tr>
+          <tr>
+            <td class="fact">design_id: 4</td>
+            <td><span class="tag is-confirmed">подтверждено</span></td>
+            <td class="evidence">буквальное присваивание в декомпилированном конструкторе</td>
+          </tr>
+          <tr>
+            <td class="fact">Chrome 152.0.7977.169, Electron 44.12.0</td>
+            <td><span class="tag is-confirmed">подтверждено</span></td>
+            <td class="evidence">точные строки версий, та же область .rodata</td>
+          </tr>
+          <tr>
+            <td class="fact">Sec-Fetch-Site: same-origin</td>
+            <td><span class="tag is-confirmed">подтверждено</span></td>
+            <td class="evidence">значение заголовка найдено рядом с его именем</td>
+          </tr>
+          <tr>
+            <td class="fact">битовая маска capabilities: 16381</td>
+            <td><span class="tag is-unverified">предположительно</span></td>
+            <td class="evidence">публичное соглашение; не найдено в этом бинарнике</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ledger-note">Сам реестр длиннее этого.</p>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- NUMBERS -->
+  <section class="section container reveal" id="numbers">
+    <div class="section-head">
+      <h2>Что реально работает.</h2>
+    </div>
+    <div class="numbers">
+      <div class="number-cell"><div class="figure num" data-count="94">0</div><div class="label">тестов проходит, ни одного против настоящего сервера</div></div>
+      <div class="number-cell"><div class="figure num" data-count="4">0</div><div class="label">крейта: core, gateway, http, types</div></div>
+      <div class="number-cell"><div class="figure num" data-count="0">0</div><div class="label">сетевых вызовов в тестах</div></div>
+      <div class="number-cell"><div class="figure num" data-count="26">0</div><div class="label">подтверждённых полей в структуре отпечатка</div></div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- WHAT WE WON'T FAKE -->
+  <section class="section-s container reveal">
+    <div class="section-head">
+      <h2>Что мы отказываемся придумывать.</h2>
+      <p class="section-intro">Честно о том, что мы знаем на самом деле, поле за полем.</p>
+    </div>
+    <ul class="refuse-list">
+      <li><span class="mark">&times;</span><span>Заголовок, который выглядел как выданный сервером. Угадать здесь хуже, чем промолчать.</span></li>
+      <li><span class="mark">&times;</span><span>Зацепка, которая при проверке вела в несвязанный код.</span></li>
+      <li><span class="mark">&times;</span><span>Число, верное в день, когда мы его прочитали, выданное за текущее.</span></li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <a href="#top" class="wordmark-big">discord<span>_</span>core</a>
+    <div class="footer-grid">
+      <ul class="footer-links">
+        <li><a href="#method">метод</a></li>
+        <li><a href="#struct">структура</a></li>
+        <li><a href="#ledger">реестр</a></li>
+        <li><a href="#numbers">цифры</a></li>
+        <li><a href="./wiki/">вики</a></li>
+      </ul>
+      <p class="footer-note">Исходный код: пока закрыт.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  toggle.addEventListener("click", function () {
+    var current = root.dataset.mode || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = current === "dark" ? "light" : "dark";
+    root.dataset.mode = next;
+    try { localStorage.setItem("mode", next); } catch (e) {}
+  });
+
+  var reveals = document.querySelectorAll(".reveal");
+  if (reduced || !("IntersectionObserver" in window)) {
+    reveals.forEach(function (el) { el.classList.add("is-visible"); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.2 });
+    reveals.forEach(function (el) { io.observe(el); });
+  }
+
+  var counters = document.querySelectorAll("[data-count]");
+  if (reduced || !("IntersectionObserver" in window)) {
+    counters.forEach(function (el) { el.textContent = el.dataset.count; });
+  } else {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var el = entry.target;
+        var target = parseInt(el.dataset.count, 10);
+        cio.unobserve(el);
+        if (target === 0) { el.textContent = "0"; return; }
+        var start = performance.now();
+        var duration = 700;
+        function tick(now) {
+          var p = Math.min(1, (now - start) / duration);
+          el.textContent = Math.round(p * target);
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }, { threshold: 0.4 });
+    counters.forEach(function (el) { cio.observe(el); });
+  }
+})();
+</script>
+
+</body>
+</html>

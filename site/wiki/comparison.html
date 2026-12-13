@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Electron vs Phoenix, discord_core wiki</title>
+<meta name="description" content="How the old Electron shell and the native Phoenix client differ, read from each binary’s own bytes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script>(function(){document.documentElement.classList.add("js");try{var m=localStorage.getItem("mode");if(m)document.documentElement.dataset.mode=m;}catch(e){}})();</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container">
+    <a href="../" class="wordmark" aria-label="discord_core, home">discord<span>_</span>core</a>
+    <ul class="nav-links">
+      <li><a href="../#method">method</a></li>
+      <li><a href="../#ledger">ledger</a></li>
+      <li><a href="./" aria-current="page">wiki</a></li>
+    </ul>
+    <div class="nav-right">
+      <div class="lang-switch"><span class="lang-current" aria-current="true">en</span><span class="lang-sep">/</span><a class="lang-link" href="../ru/wiki/comparison.html">ru</a></div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+      <a href="../#ledger" class="nav-cta">home ledger</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="container wiki-shell">
+    <aside class="wiki-side">
+      <p class="eyebrow">on this page</p>
+      <ul>
+        <li><a href="#shell">the shell</a></li>
+        <li><a href="#hosts">the hosts each one reaches</a></li>
+        <li><a href="#telemetry">crashes and telemetry</a></li>
+        <li><a href="#unchecked">what we didn’t check</a></li>
+      </ul>
+    </aside>
+    <article class="wiki-article">
+      <p class="wiki-kicker">wiki / finding 03</p>
+      <h1>Electron versus Phoenix.</h1>
+      <p class="lede">One client is a web page. The other is one native binary.</p>
+
+      <h2 id="shell">The shell</h2>
+      <p>Electron build 1.0.171 is two small JS archives, <code>app.asar</code> at 4MB and <code>core.asar</code> at 2MB. Its interface is a web client, fetched from <code>discord.com</code> on launch. Phoenix build 2.0.101321 is one native Rust binary, roughly 416MB, built on GPUI, with the whole interface on disk: around 5,600 source files across 1,007 crates.</p>
+      <p>Each side ships its own native modules. Electron carries <code>discord_voice</code>, <code>discord_krisp</code> and <code>discord_erlpack</code>. Phoenix carries <code>libdiscord_media_core.so</code>, a codec-probe helper and its own Krisp <code>.kef</code> model files. Electron embeds Electron’s own Chromium; Phoenix embeds CEF, named <code>discord_cef-0</code>, used only for web content inside an otherwise native UI.</p>
+      <div class="mono-block">Electron: app.asar 4MB + core.asar 2MB, UI loaded from discord.com
+Phoenix:  one binary ~416MB, UI on disk, 1007 crates</div>
+      <p><span class="tag is-confirmed">confirmed</span> Every figure above comes from measuring the actual archive or binary and reading its own module and crate names.</p>
+
+      <h2 id="hosts">The hosts each one reaches</h2>
+      <p>Electron’s own code reaches about 30 hosts: <code>discord.com</code>, <code>cdn.discordapp.com</code>, a Sentry ingest host. Phoenix’s strings name roughly 270, since the interface that used to live on a web page now lives in the binary: <code>gateway.discord.gg</code>, <code>media.discordapp.net</code>, payment and integration hosts.</p>
+      <p>Phoenix names hosts the shell never shows: a staging gateway, a Datadog host with an <code>/apm/traces</code> path beside it, a separate design-tools host. Neither binary contains one hardcoded IPv4 address; every numeric-looking match was a version number or an OID.</p>
+
+      <h2 id="telemetry">Crashes and telemetry</h2>
+      <p>Electron reports crashes to Sentry; its <code>build_info.json</code> names a <code>sentryRelease</code>. Phoenix has no Sentry host anywhere in its strings. Instead it carries its own crash handler, a <code>crash-reporter</code> crate, 56 references to <code>minidump</code>, and Datadog APM strings.</p>
+      <p><span class="tag is-confirmed">confirmed</span> Both pipelines come from each build’s own strings and crate names.</p>
+
+      <h2 id="unchecked">What we didn’t check</h2>
+      <p>Electron’s own web client JS was never on disk, so its protocol code was never compared to Phoenix line for line. No live traffic was captured from a running Phoenix. A few environment variables that look like they enable a built-in capture, including <code>LIBDISCORD_NET_CAPTURE_AT_LAUNCH</code>, are read by one function, but the result is never used again: the gate they controlled dead-ends in this build. A confirmed negative, not a guess.</p>
+
+      <div class="wiki-close">
+        <span class="tag is-confirmed">confirmed</span>
+        <p>Nothing on this page is a convention borrowed from elsewhere. Every number, host and crate name came from measuring or reading the actual Electron archives and the actual Phoenix binary.</p>
+      </div>
+
+      <div class="wiki-nav-pair">
+        <a href="./compression.html">previous: the transport, zstd-stream</a>
+        <a href="./routes.html">next: the REST surface</a>
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <a href="../" class="wordmark-big">discord<span>_</span>core</a>
+    <div class="footer-grid">
+      <ul class="footer-links">
+        <li><a href="../#method">method</a></li>
+        <li><a href="../#ledger">ledger</a></li>
+        <li><a href="./">wiki</a></li>
+      </ul>
+      <p class="footer-note">Source code: kept private for now.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById("theme-toggle");
+  toggle.addEventListener("click", function () {
+    var current = root.dataset.mode || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = current === "dark" ? "light" : "dark";
+    root.dataset.mode = next;
+    try { localStorage.setItem("mode", next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
