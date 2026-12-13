@@ -17,7 +17,8 @@
 и разделяет исследовательскую работу и интеграцию.
 
 Маркеры доказательств сохраняют степень уверенности исходных заметок: `[факт]`,
-`[вывод]`, `[предположение]` и `[неразобрано]`. Буквы источников, например P, W, E,
+`[вывод]`, `[предположение]`, `[неразобрано]` и `[не установлено]` (два последних
+маркера обозначают открытый вопрос). Буквы источников, например P, W, E,
 D, S и B, сохраняют определения из отдельных документов. Одна строка или карта
 функций не подтверждает поведение при исполнении. Пути к отсутствующим исходным
 артефактам указаны в обратных кавычках, без ссылок на репозиторий.
@@ -27,7 +28,7 @@ D, S и B, сохраняют определения из отдельных д�
 | Область | Документы |
 |---|---|
 | Открытые вопросы | [TODO](ru/TODO.md) |
-| Протокол | [HTTP](ru/protocol/http.md), [Gateway](ru/protocol/gateway.md), [HTTP routes](ru/protocol/http-routes.md), [Захват трафика](ru/protocol/capture.md), [Голос](ru/protocol/voice.md), [Последовательность запуска](ru/protocol/startup-sequence.md) |
+| Протокол | [HTTP](ru/protocol/http.md), [Gateway](ru/protocol/gateway.md), [HTTP routes](ru/protocol/http-routes.md), [Захват трафика](ru/protocol/capture.md), [Живой захват Phoenix до входа](ru/protocol/live-capture.md), [Голос](ru/protocol/voice.md), [Последовательность запуска](ru/protocol/startup-sequence.md) |
 | Сравнения | [Electron и Phoenix](ru/compare/electron-vs-phoenix.md), [Веб, Electron и Phoenix](ru/compare/electron-vs-phoenix-web.md), [Покрытие REST](ru/compare/rest-coverage.md) |
 | Phoenix | [Обзор](ru/phoenix/overview.md), [Архитектура](ru/phoenix/architecture.md), [Зависимости](ru/phoenix/dependencies.md), [Расширяемость и Wasm](ru/phoenix/extensibility-and-wasm.md) |
 | Electron | [Основной процесс](ru/electron/main-process.md), [Preload](ru/electron/preload.md), [IPC](ru/electron/ipc.md), [Нативные модули](ru/electron/native-modules.md) |

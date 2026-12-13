@@ -27,7 +27,7 @@ artifacts appear as inline code rather than repository links.
 | Area | Documents |
 |---|---|
 | Open questions | [TODO](en/TODO.md) |
-| Protocol | [HTTP](en/protocol/http.md), [Gateway](en/protocol/gateway.md), [HTTP routes](en/protocol/http-routes.md), [Traffic capture](en/protocol/capture.md), [Voice](en/protocol/voice.md), [Startup sequence](en/protocol/startup-sequence.md) |
+| Protocol | [HTTP](en/protocol/http.md), [Gateway](en/protocol/gateway.md), [HTTP routes](en/protocol/http-routes.md), [Traffic capture](en/protocol/capture.md), [Phoenix live capture before sign-in](en/protocol/live-capture.md), [Voice](en/protocol/voice.md), [Startup sequence](en/protocol/startup-sequence.md) |
 | Comparisons | [Electron vs Phoenix](en/compare/electron-vs-phoenix.md), [Web, Electron, and Phoenix](en/compare/electron-vs-phoenix-web.md), [REST coverage](en/compare/rest-coverage.md) |
 | Phoenix | [Overview](en/phoenix/overview.md), [Architecture](en/phoenix/architecture.md), [Dependencies](en/phoenix/dependencies.md), [Extensibility and Wasm](en/phoenix/extensibility-and-wasm.md) |
 | Electron | [Main process](en/electron/main-process.md), [Preload](en/electron/preload.md), [IPC](en/electron/ipc.md), [Native modules](en/electron/native-modules.md) |
