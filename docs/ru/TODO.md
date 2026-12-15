@@ -24,9 +24,15 @@
    функции `0x162853e0`, `protocol/gateway.md`, раздел «Ещё не разобрано»).
    Прежняя гипотеза dictionary ID/skippable marker опровергнута: стандартный
    трёхбайтовый zstd Block_Header — закрыто, см. protocol/gateway.md:71.
-3. **Коды закрытия (close codes) Gateway** — частично разобраны 2026-12-13:
-   доказаны числовые ветки, 4004 и fallback 1007. Полный перенос reason enum
-   в formatter и окончательная retry policy открыты; см. protocol/gateway.md.
+3. **Коды закрытия (close codes) Gateway** — частично закрыты 2026-12-13:
+   доказаны числовые ветки, 4004 (условная остановка, а не безусловная) и
+   fallback 1007. Дополнительно закрыты: перенос reason enum в formatter
+   (byte N == name N; значения 4006–4009 совпадают с документацией Discord,
+   «корзины» только у 4005 и 4010–4014), формула backoff
+   `clamp(trunc(delay*jitter), min, base)` с jitter из [1.0, 3.0] и
+   `retry_at_ms = now + delay`. Открыты: числовые min/base, producer
+   byte 9 (TlsUnavailable), единицы retry_at_ms, смысл полей S+0x180/S+0x420;
+   см. protocol/gateway.md.
 4. **Закрыто: дефолт zstd-stream.** `Compression::default()` выбирает `ZstdStream`,
    как в имеющемся захвате **Electron** (`protocol/gateway.md`).
 
@@ -51,37 +57,47 @@
 
 ## HTTP routes / REST (`protocol/http-routes.md`)
 
-8. **Схема query поиска — частично восстановлена.** Capstone обошёл ошибку
-   overlapping instructions обеих функций. Доказаны два GET-пути, большая
-   часть query, отдельный POST tabs, HTTP 202/header retry-after и два уровня
-   массива messages. Полные POST filters/tabs, конечные типы ответов,
-   defaults/null и серверные ограничения открыты; см. protocol/http-routes.md:236.
+8. **Схема поиска — восстановлена.** Capstone обошёл ошибку overlapping
+   instructions обеих функций. Доказаны два GET-пути, query, отдельный
+   POST /users/@me/messages/search/tabs с полным телом
+   `{tabs:{messages:filters}, track_exact_total_hits, include_nsfw?, channel_ids?}`
+   (16 ключей filters, limit=25, offset до 9975), per-field типы ответов
+   RawSearchResults и tabs (каждая вкладка — полный RawSearchResults),
+   HTTP 202 только через header retry-after (JSON code:110000 в бинарнике
+   отсутствует) и два уровня массива messages. Открыты: server-side
+   ограничения, defaults обязательных полей; см. protocol/http-routes.md.
 9. **Attachments (`0x165385cd`, `0x165391a3`) — частично восстановлены.**
-   Инструментальная преграда снята: PATCH explicit-media/message_ids и POST
-   attachments/files, обёртка ответа attachments[]. Типы элементов, часть
-   response и дальнейшая upload-последовательность открыты; см. protocol/http-routes.md:307.
-10. **`endpoints.rs:536` — частично восстановлен.** Инструментальная преграда
-    снята; helper получает thread starter через messages-list и сравнение ID.
-    Точный pagination-query, ошибки и полная форма результата открыты;
-    см. protocol/http-routes.md:335.
+   PATCH explicit-media/message_ids и POST attachments с generic-value
+   элементами files (`file_size` как JSON-ключ отсутствует). Response закрыт:
+   `{attachments:[{id: string, upload_url: string, upload_filename: string}]}`.
+   Storage PUT достижим (cloud_upload), но точная конструкция PUT-запроса не
+   доведена до инструкций; см. protocol/http-routes.md.
+10. **`endpoints.rs:536` — закрыт.** Helper получает thread starter через
+    GET /channels/{c}/messages?limit=1&around={m} (selector 3 = around по
+    jump table 0x5d7d21c; limit=1 — вывод) и сравнение ID; результат уходит
+    в 0x1554b9c0 (ops/threads.rs:434); см. protocol/http-routes.md.
 11. **JSON-поля внутри функций создания тредов** (`0x165e003b`, `0x165df3e7`)
     восстановлены: общий CreateThread, name/auto_archive_duration/type?/location?
-     — закрыто, см. protocol/http-routes.md:89. Схема location, значения и
+     — закрыто, см. protocol/http-routes.md:89. `location` — необязательная
+    JSON-строка (пропуск при sentinel -1). Семантика location, значения и
     серверные ограничения остаются неизвестными.
 12. **`0x165df229` форматирует общий `/channels/{}`** — какая именно это
     операция установлена: PATCH треда с 12 условными полями ThreadPatch
      — закрыто, см. protocol/http-routes.md:116.
-13. **`endpoints.rs:625` не дал читаемого целевого контракта** — не ясно,
-    какой это endpoint вообще. Доказан helper POST /messages-log/guild-channels/get
-     и два поля тела — закрыто, см. protocol/http-routes.md:145. Ответ не восстановлен.
-14. **Привязка `0x165a2529` именно к message-ack endpoint не доказана** —
-    подтверждены только сериализуемые поля (`token`, `last_viewed`, `flags`),
-    не сам endpoint. Теперь доказана общая ветвь serializer/body/path/request
-     — закрыто, см. protocol/http-routes.md:172. Ответ и единицы полей остаются D:A.
-15. **Доступность прямой multipart-отправки файла для user-аккаунта** (не
-    bot) не подтверждена ни докой, ни бинарником (строка 33) — нужен живой
-     тест или трафик с реального аккаунта. **Нужен вход, пользователь снимает сам**;
-     захват до входа этот контракт не проверял.
+13. **`endpoints.rs:625` — частично.** Доказан POST /messages-log/guild-channels/get
+     с двумя полями тела и параллельный маршрут /messages-log/private-channels/get.
+     Цепочка десериализации ответа найдена (вызов из 0x15871420, sync.rs:227),
+     но имена полей и тип элементов не закреплены байтом; см. protocol/http-routes.md.
+14. **Message ack — частично.** Доказан POST /channels/{c}/messages/{m}/ack
+    (сериализатор 0x165a2529: token всегда, last_viewed?/flags?) плюс второй
+    маршрут ack 0x1658713c с телом {manual: true, mention_count}. Ответ {token}
+    и единицы last_viewed байтом не доказаны, остаются D:A; см. protocol/http-routes.md.
+15. **Прямая multipart-отправка файла для user-аккаунта статически опровергнута**:
+    единственное multipart-использование в бинарнике — feedback-reports
+    (payload_json + files[ + logs[), вложения сообщений идут через cloud upload.
+    Разрешение сервера на прямой multipart для user-account не установлено —
+    нужен живой тест. **Нужен вход, пользователь снимает сам**;
+    захват до входа этот контракт не проверял.
 16. **Версия REST API prefix у Phoenix не установлена** (шапка документа,
     строка 3). Встроенные production/PTB/Canary/staging constructors дают /api/v9
      — закрыто, см. protocol/http-routes.md:196. Захват 2026-12-13 подтвердил
@@ -90,17 +106,20 @@
 
 ## Electron vs Phoenix (`compare/electron-vs-phoenix.md`, раздел «Не сделано»)
 
-17. **Полный renderer JS не найден в двух проверенных ASAR Electron 1.0.171.**
-    Удалённая загрузка /app доказана вызовом loadURL. Публичный web JS прочитан;
-    цепочки desktop properties/header setters сравнены статически. Полное
-    построчное REST/Gateway сравнение и точный JS локальной версии открыты;
-    см. compare/electron-vs-phoenix.md. «Никогда не лежал на диске» не доказано.
-18. **Прямое сравнение заголовков и client-identifying свойств** между
-     Electron и Phoenix — частично выполнено статическое сравнение:
-    исправлены заявления об уникальных Linux metadata и локальном UUID
-    Installation ID. Заголовки, runtime UA и JSON properties Phoenix до входа
-    сняты; см. [живой захват](protocol/live-capture.md), разделы 3–4.
-    Полное сравнение с Electron и guards после входа остаются открытыми:
+17. **Полный renderer JS в двух проверенных ASAR Electron 1.0.171 — закрыто
+    отрицательным результатом.** Исчерпывающий листинг (app 9 файлов/2 JS,
+    core 5 файлов/3 JS; SHA-256 архивов и всех 14 entries зафиксированы)
+    не содержит web-app JS; renderer грузится удалённо через loadURL на
+    discord.com/app. «Никогда не лежал на диске» — факт только для этих двух
+    архивов. Полное построчное сравнение с Phoenix открыто;
+    см. compare/electron-vs-phoenix.md.
+18. **Сравнение заголовков и client-identifying свойств — закрыто для локальной
+    ASAR-поверхности отрицательным результатом:** все Discord-заголовки и
+    Sec-Fetch-* дают 0 совпадений по всем байтам обоих архивов, User-Agent —
+    только Sentry. Ранее исправлены заявления об уникальных Linux metadata и
+    локальном UUID Installation ID. Заголовки, runtime UA и JSON properties
+    Phoenix до входа сняты; см. [живой захват](protocol/live-capture.md), разделы 3–4.
+    Wire headers и guards после входа открыты:
     **нужен вход, пользователь снимает сам**; см. compare/electron-vs-phoenix.md.
 
 ## Трафик — самый быстрый путь закрыть половину списка

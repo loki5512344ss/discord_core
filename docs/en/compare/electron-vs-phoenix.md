@@ -24,8 +24,8 @@ Source: the Electron client's `app.asar` and `core.asar` from the Nix store, Pho
 - What data Phoenix actually sends and where it sends it were not established statically: traffic capture is needed.
 
 ## Not done
-- The full renderer REST/Gateway JS was not found in the two checked Electron 1.0.171 ASARs; this is not a conclusion about all builds and user caches. The public desktop branch of web JS is compared statically below.
-- Sent headers and runtime values in Electron/Phoenix have not been compared directly. Static comparison does not replace traffic capture.
+- Item #17 is **closed (negative result)** for the two checked Electron 1.0.171 ASARs: the exhaustive listing (9 + 5 files, SHA-256 of the archives and all 14 entries pinned) contains only 5 shell JS files; the renderer is loaded remotely via `loadURL(URL_TO_LOAD)` to `https://discord.com/app`. This is not a conclusion about all builds and user caches. The public desktop branch of web JS is compared statically below.
+- Item #18 is **closed for the local ASAR surface (negative result)**: all Discord client headers (`X-Super-Properties`, `X-Discord-*`, `X-Fingerprint`, `X-Installation-ID`, `X-Debug-Options`, `X-Routing-Key`) and `Sec-Fetch-*` have zero matches across every byte of both archives; `User-Agent` appears only in Sentry telemetry. A direct comparison of runtime values and wire headers of Electron/Phoenix was not done; static comparison does not replace traffic capture.
 
 ## ASAR and static property comparison: 2026-12-13
 
@@ -120,8 +120,14 @@ This is evidence of a server source in the Electron/web implementation read,
 not proof of the full server contract or the same source in Phoenix.
 The recommendation to "generate a local random UUID" does not follow from this code.
 
-TODO #17 was investigated for the two archives and available public JS; a complete
-line-by-line REST/Gateway comparison is still missing. #18 is partially complete: properties
-and setters were compared statically, and the erroneous uniqueness of Linux metadata was corrected.
-Exact wire headers, runtime UA, Phoenix guards and the effect of unloaded chunks
-**are not established by static analysis; live traffic is needed**.
+TODO #17 is closed with a negative result for the two SHA-256-pinned archives: the complete
+listing was read from the ASAR headers, all 14 entries verified by SHA-256, no renderer JS is
+present, and the main window loads `https://discord.com/app` via `loadURL` (core bundle.js
+byte 186506); web-app anchors (`X-Super-Properties`, `superProperties`, `/api/v9`, `IDENTIFY`,
+`GUILD_CREATE`, `wss://`) have zero matches across all bytes. "Never existed on disk" is a fact
+only for these two archives; for other builds and caches it is **[unresolved]**. #18 is closed
+for the local ASAR surface: all Discord headers and `Sec-Fetch-*` are absent from every byte,
+the only `User-Agent`/`Authorization`/`Referer` hits are Sentry and the request library; the
+runtime UA and wire headers of the remote web app and of Phoenix are **not established by
+static analysis; live traffic is needed**. A complete line-by-line REST/Gateway comparison of
+Electron and Phoenix is still missing.

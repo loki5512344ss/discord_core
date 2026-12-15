@@ -24,9 +24,15 @@ network contract. Evidence dates and addresses are in the relevant sections.
    function `0x162853e0`, `protocol/gateway.md`, “Still unresolved” section).
    The earlier dictionary ID/skippable marker hypothesis was disproved: a standard
    three-byte zstd Block_Header. Closed; see protocol/gateway.md:71.
-3. **Gateway close codes** were partially analyzed on 2026-12-13:
-   numeric branches, 4004 and fallback 1007 are proven. The complete mapping of the reason enum
-   to the formatter and the final retry policy remain open; see protocol/gateway.md.
+3. **Gateway close codes** were partially closed on 2026-12-13:
+   numeric branches, 4004 (a conditional stop, not an unconditional one) and
+   fallback 1007 are proven. Additionally closed: the reason enum to formatter
+   mapping (byte N == name N; the 4006-4009 values match Discord's documented
+   meanings, only 4005 and 4010-4014 collapse into generic buckets), the backoff
+   formula `clamp(trunc(delay*jitter), min, base)` with jitter in [1.0, 3.0] and
+   `retry_at_ms = now + delay`. Still open: the numeric min/base, the producer
+   of byte 9 (TlsUnavailable), the retry_at_ms unit and the meaning of fields
+   S+0x180/S+0x420; see protocol/gateway.md.
 4. **Closed: zstd-stream by default.** `Compression::default()` now selects
    `ZstdStream`, matching the available **Electron** capture (`protocol/gateway.md`).
 
@@ -51,37 +57,48 @@ network contract. Evidence dates and addresses are in the relevant sections.
 
 ## HTTP routes / REST (`protocol/http-routes.md`)
 
-8. **Search query schema: partially recovered.** Capstone bypassed the
-   overlapping instructions error in both functions. Two GET paths, most of
-   the query, a separate POST tabs, HTTP 202/header retry-after and two levels of
-   the messages array are proven. Full POST filters/tabs, final response types,
-   defaults/null and server restrictions remain open; see protocol/http-routes.md:236.
+8. **Search schema: recovered.** Capstone bypassed the
+   overlapping instructions error in both functions. Two GET paths, the query, a separate
+   POST /users/@me/messages/search/tabs with the full body
+   `{tabs:{messages:filters}, track_exact_total_hits, include_nsfw?, channel_ids?}`
+   (16 filters keys, limit=25, offset up to 9975), per-field response types of
+   RawSearchResults and tabs (each tab is a full RawSearchResults),
+   HTTP 202 only via the retry-after header (no JSON code:110000 in the binary)
+   and two levels of the messages array are proven. Still open: server-side
+   restrictions and defaults of required fields; see protocol/http-routes.md.
 9. **Attachments (`0x165385cd`, `0x165391a3`): partially recovered.**
-   The tooling obstacle is removed: PATCH explicit-media/message_ids and POST
-   attachments/files, the attachments[] response wrapper. Element types, part of
-   the response and the subsequent upload sequence remain open; see protocol/http-routes.md:307.
-10. **`endpoints.rs:536`: partially recovered.** The tooling obstacle
-    is removed; the helper obtains the thread starter through messages-list and ID comparison.
-    The exact pagination-query, errors and complete result shape remain open;
-    see protocol/http-routes.md:335.
+   PATCH explicit-media/message_ids and POST attachments with generic-value
+   files elements (no `file_size` JSON key). The response is closed:
+   `{attachments:[{id: string, upload_url: string, upload_filename: string}]}`.
+   Storage PUT is reachable (cloud_upload), but the exact PUT request construction
+   was not reduced to instructions; see protocol/http-routes.md.
+10. **`endpoints.rs:536`: closed.** The helper obtains the thread starter via
+    GET /channels/{c}/messages?limit=1&around={m} (selector 3 = around per
+    jump table 0x5d7d21c; limit=1 is [inference]) and ID comparison; the result
+    goes to 0x1554b9c0 (ops/threads.rs:434); see protocol/http-routes.md.
 11. **JSON fields inside thread creation functions** (`0x165e003b`, `0x165df3e7`)
     are recovered: shared CreateThread, name/auto_archive_duration/type?/location?
-    Closed; see protocol/http-routes.md:89. The location schema, values and
-    server restrictions remain unknown.
+    Closed; see protocol/http-routes.md:89. `location` is an optional JSON string
+    (omitted at sentinel -1). The location semantics, values and server
+    restrictions remain unknown.
 12. **`0x165df229` formats the generic `/channels/{}`**: the specific
     operation is established: thread PATCH with 12 conditional ThreadPatch fields.
     Closed; see protocol/http-routes.md:116.
-13. **`endpoints.rs:625` did not yield a readable target contract**: it was unclear
-    which endpoint this was. The helper POST /messages-log/guild-channels/get
-    and two body fields are proven. Closed; see protocol/http-routes.md:145. The response is not recovered.
-14. **The link between `0x165a2529` and the message-ack endpoint is not proven**:
-    only the serialized fields (`token`, `last_viewed`, `flags`) were confirmed,
-    not the endpoint itself. The shared serializer/body/path/request branch is now proven.
-    Closed; see protocol/http-routes.md:172. The response and field units remain D:A.
-15. **Availability of direct multipart file sending for a user account** (not
-    a bot) is confirmed by neither documentation nor the binary (line 33); a live
-     test or traffic from a real account is needed. **Sign-in required; the user captures it themselves**;
-     the signed-out capture did not test this contract.
+13. **`endpoints.rs:625`: partial.** POST /messages-log/guild-channels/get with two
+    body fields is proven, plus the parallel route /messages-log/private-channels/get.
+    The response deserialization chain is found (caller 0x15871420, sync.rs:227),
+    but field names and the element type are not byte-pinned; see protocol/http-routes.md.
+14. **Message ack: partial.** POST /channels/{c}/messages/{m}/ack is proven
+    (serializer 0x165a2529: token always, last_viewed?/flags?), plus a second
+    ack route 0x1658713c with body {manual: true, mention_count}. The {token}
+    response and the last_viewed units are not byte-proven and remain D:A;
+    see protocol/http-routes.md.
+15. **Direct multipart file sending for a user account is refuted statically:**
+    the only multipart use in the binary is feedback-reports
+    (payload_json + files[ + logs[); message attachments go through cloud upload.
+    Server permission for direct multipart from a user account is not established;
+    a live test is needed. **Sign-in required; the user captures it themselves**;
+    the signed-out capture did not test this contract.
 16. **The Phoenix REST API prefix version is not established** (document header,
     line 3). Built-in production/PTB/Canary/staging constructors yield /api/v9.
      Closed; see protocol/http-routes.md:196. The capture on 2026-12-13 confirmed
@@ -90,17 +107,19 @@ network contract. Evidence dates and addresses are in the relevant sections.
 
 ## Electron vs Phoenix (`compare/electron-vs-phoenix.md`, “Not done” section)
 
-17. **The full renderer JS was not found in the two checked Electron 1.0.171 ASARs.**
-    Remote /app loading is proven by the loadURL call. The public web JS was read;
-    desktop properties/header setters chains were compared statically. A complete
-    line-by-line REST/Gateway comparison and the exact JS of the local version remain open;
-    see compare/electron-vs-phoenix.md. “Never existed on disk” is not proven.
-18. **Direct comparison of headers and client-identifying properties** between
-    Electron and Phoenix: static comparison is partially complete:
-    claims about unique Linux metadata and a local UUID
-    Installation ID are corrected. Signed-out Phoenix headers, runtime UA, and JSON properties
-    were captured; see [live capture](protocol/live-capture.md), sections 3–4.
-    The complete Electron comparison and post-sign-in guards remain open:
+17. **The full renderer JS in the two checked Electron 1.0.171 ASARs: closed with a
+    negative result.** The exhaustive listing (app 9 files/2 JS, core 5 files/3 JS;
+    SHA-256 of the archives and all 14 entries pinned) contains no web-app JS; the
+    renderer is loaded remotely via loadURL to discord.com/app. "Never existed on disk"
+    is a fact only for these two archives. A complete line-by-line comparison with
+    Phoenix remains open; see compare/electron-vs-phoenix.md.
+18. **Header and client-identifying property comparison: closed for the local ASAR
+    surface with a negative result:** all Discord headers and Sec-Fetch-* have zero
+    matches across every byte of both archives, User-Agent appears only in Sentry.
+    Earlier claims about unique Linux metadata and a local UUID Installation ID were
+    corrected. Signed-out Phoenix headers, runtime UA, and JSON properties were
+    captured; see [live capture](protocol/live-capture.md), sections 3-4.
+    Wire headers and post-sign-in guards remain open:
     **sign-in required; the user captures it themselves**; see compare/electron-vs-phoenix.md.
 
 ## Traffic: the fastest way to resolve half the list

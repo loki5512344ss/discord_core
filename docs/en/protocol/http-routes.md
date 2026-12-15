@@ -8,7 +8,7 @@ Notation: `snowflake` is a decimal JSON string, `int` is a JSON integer, `?` aft
 |---|---|---|---|---|---|
 | Create/open a DM | `POST` **D:C** | `/users/@me/channels` **S**, **D:C** | None documented **D:C** | JSON `recipients: snowflake[]`, exactly one other user for a DM. The alternative `recipient_id: snowflake` is marked deprecated **D:C**. The Phoenix body has not been recovered | Private `Channel` object; returns the existing DM if one exists **D:C** |
 | List DMs/private channels | `GET` **D:C** | `/users/@me/channels` **S**, **D:C** | None documented **D:C** | None **D:C** | `Channel[]` of active private channels, including group DMs; not a complete archive of all past DMs **D:C** |
-| Create a thread from a message | `POST` **B**, **D:C** | `/channels/{c}/messages/{m}/threads` **B: vaddr 0x165e003b, Ghidra 0x166e003b**, **D:C** | None documented **D:C** | **B:** `name: string`, `auto_archive_duration: int`, `type?: int`, `location?: unknown type`, shared `CreateThread`, analysis dated 2026-12-13 below. **D:C:** `name` (1–100), `auto_archive_duration?` (60/1440/4320/10080), `rate_limit_per_user?` (0–21600); this is a separate documented schema | Thread `Channel`; thread ID equals `m`; type 11 for text, 10 for news **D:C** |
+| Create a thread from a message | `POST` **B**, **D:C** | `/channels/{c}/messages/{m}/threads` **B: vaddr 0x165e003b, Ghidra 0x166e003b**, **D:C** | None documented **D:C** | **B:** `name: string`, `auto_archive_duration: int`, `type?: int`, `location?: string` (optional JSON string), shared `CreateThread`, analysis dated 2026-12-13 below. **D:C:** `name` (1–100), `auto_archive_duration?` (60/1440/4320/10080), `rate_limit_per_user?` (0–21600); this is a separate documented schema | Thread `Channel`; thread ID equals `m`; type 11 for text, 10 for news **D:C** |
 | Create a thread without a message | `POST` **B**, **D:C** | `/channels/{c}/threads` **B: vaddr 0x165df3e7, Ghidra 0x166df3e7**, **D:C** | None documented **D:C** | **B:** the same `CreateThread`: `name`, `auto_archive_duration` always, `type?`, `location?`. **D:C:** `name`, `auto_archive_duration?`, `rate_limit_per_user?`, `type` (11 public / 12 private), `invitable?`; the requirement for `type` in v10 is a documentation claim, not a serializer claim | Thread `Channel` **D:C**. For forum/media, the documentation additionally describes `message` and `applied_tags` |
 | Join a thread | `PUT` **D:C** | `/channels/{c}/thread-members/@me` **D:C**; S contains only the fragment `/thread-members` | None functionally required **D:C** | None **D:C** | `204`, empty; the thread must be unarchived **D:C** |
 | Leave a thread | `DELETE` **D:C** | `/channels/{c}/thread-members/@me` **D:C** | None functionally required **D:C** | None **D:C** | `204`, empty; the thread must be unarchived **D:C** |
@@ -23,7 +23,7 @@ Notation: `snowflake` is a decimal JSON string, `int` is a JSON integer, `?` aft
 | Upload cloud attachment bytes | `PUT` **D:U** | Exact `upload_url` from the preceding response; a separate storage URL **D:U** | Already included in the issued URL **D:U** | Raw file bytes, **not multipart** **D:U** | The documentation does not specify an exact schema/single success code for the storage response. Then create/edit a message with `attachments: [{id, filename, uploaded_filename: upload_filename}]` **D:U** |
 | Search a guild | `GET` **D:M** | `/guilds/{g}/messages/search` **D:M**; S contains `/messages/search` | Shared search schema below **D:M** | None **D:M** | SearchResult or `202` indexing-pending, see below **D:M** |
 | Search a private channel | `GET` **D:M** | `/channels/{c}/messages/search` **D:M** | Shared search schema below, without `channel_id` **D:M** | None **D:M** | SearchResult or `202` indexing-pending **D:M**. The documentation describes this endpoint specifically for a private channel; a guild-channel is searched using the guild endpoint with `channel_id` |
-| Mark a message as read (ack) | `POST` **B**, **D:A** | `/channels/{c}/messages/{m}/ack` **B: 0x1658757e**, **D:A** | None documented **D:A** | **B:** `token: string/null` always, `last_viewed?: int`, `flags?: int`. **D:A:** also `manual?`, `mention_count?`; token is optional in the server contract; last_viewed units are days since the Discord epoch **D:A**, not B | JSON `{token: string/null}` **D:A**; an empty `204` cannot be required exclusively |
+| Mark a message as read (ack) | `POST` **B**, **D:A** | `/channels/{c}/messages/{m}/ack` **B: 0x1658757e**, **D:A** | None documented **D:A** | **B:** `token: string/null` always, `last_viewed?: int`, `flags?: int` (route `0x1658757e`); a second ack route `0x1658713c` sends `{manual: true, mention_count: int}`. **D:A:** token is optional in the server contract; last_viewed units are days since the Discord epoch **D:A**, not B; the `{token}` response is not byte-proven | JSON `{token: string/null}` **D:A**; an empty `204` cannot be required exclusively |
 | Typing indicator | `POST` **D:C** | `/channels/{c}/typing` **D:C**; S contains `/typing` | None documented **D:C** | None **D:C** | Usually `204`, empty; with a per-user cooldown, `200` with `{message_send_cooldown_ms?: number, thread_create_cooldown_ms?: number}` **D:C** |
 
 Emoji use UTF-8 percent-encoding as a single path segment: a Unicode emoji or custom `name:id`. `reaction_type` in the deletion path is 0 regular / 1 burst. On the checked D:M page, deletion **contains** this segment; compatibility of the variant without it with Phoenix or the current API has not been established here.
@@ -101,7 +101,7 @@ at `0x165df537`/`0x165e01a5` before shared constructor `0x162fbb68`.
 | `name` | `0x01913328`; 4 | key `0x16370fc7`, call `0x16370fd7` | Always, JSON string; chain `0x17cc12e0 → 0x17c54e00` |
 | `type` | `0x01913e08`; 4 | check `0x16370f5a–0x16370f64`, key `0x16370fec` | Optional, omitted when word body+0x34 = `0xfffe`; when present, JSON integer from u16, without null |
 | `auto_archive_duration` | `0x055936ef`; 21 | key `0x16371008`, call `0x16371015` | Always on the successful path, JSON integer from dword body+0x30 (`0x17cc1970 → 0x17ce1870`) |
-| `location` | `0x018fb4d8`; 8 | check `0x16370f6b`, key `0x1637104d` | Optional, omitted when qword body+0x18 = -1; type/nested schema not recovered |
+| `location` | `0x018fb4d8`; 8 | check `0x16370f6b`, key `0x1637104d`, gate `0x16371043` | Optional JSON string, omitted when qword body+0x18 = -1; chain `0x1622838f` (null at -1) → `0x11dcfc66` → `0x11301955` (serde string) |
 
 The complete successful path `0x16370f45–0x1637109e` contains exactly these four keys.
 `rate_limit_per_user`, `invitable`, `message`, `applied_tags` are absent from it.
@@ -109,9 +109,10 @@ This differs from the D:C schema; documentation fields cannot be presented as Ph
 serialization. The absence of `type` in the message-based call cannot be guaranteed: both
 functions use the same serializer; values at all call sites have not been analyzed.
 The requirement for `auto_archive_duration` here is serializer behavior, not
-a server requirement. Ranges, defaults, actual values and the `location` schema
-**have not been established by static analysis; live traffic is required**, or separate
-further analysis of types and call sites.
+a server requirement. `location` is an **optional JSON string** (not an object/int/enum),
+omitted at sentinel -1; its semantic content (snowflake vs arbitrary string)
+**has not been established by static analysis; live traffic is required**. Ranges,
+defaults and actual values of the other fields are also not established.
 
 ### #12: thread PATCH through /channels/{c}
 
@@ -166,7 +167,19 @@ serialization `0x158f8500` through `0x17c13230` from byte to JSON integer.
 The second key is assembled from `0x05d926df`/`0x05d926ef` and suffix `l_id`, length
 36, serialization `0x158f8632`. In the helper, the key is formatted as decimal at
 `0x1506fa67`; the value passes through `0x1632ff6d → 0x177da508 → 0x17e6b340`
-and becomes a **string** JSON variant, not an integer. The response, success code,
+and becomes a **string** JSON variant, not an integer. A parallel route
+**`/messages-log/private-channels/get`** exists in the strings next to the
+guild variant.
+
+The response is deserialized inside the endpoint: `0x158f8948` (empty-body branch) →
+`0x165faefe` (`0x158f89c1`, reads the body at `[rdi+0x38]`/`[rdi+0x40]`, parses
+via `0x17db5120`, walks via `0x17e28c90` with jump table `0x67e27e4`) →
+map closure `0x1595bf60` (`0x158f8a2a`) → `0x14f378f0`/`0x14f37a00` →
+`0x15034540`. The caller is `0x15871420` (`ops/background/sync.rs:227`,
+call at `0x15871644`). **[fact]** The likely response shape is a map keyed by
+channel ID with message arrays **[inference]**; exact field names and the
+element type are **[unresolved]** (the deserializer is generic serde machinery,
+the element is not pinned to the general Message model). The success code,
 defaults, limits and endpoint availability have not been recovered.
 
 ### #14: direct association of the serializer with message ack
@@ -192,6 +205,20 @@ Serializer `0x165a2529` creates only:
 `last_viewed`, flags bit values, constraints and the response remain sourced from
 **D:A**, rather than resulting from these instructions. Server-side token optionality
 also does not follow from the Phoenix serializer, which always writes it.
+
+**A second ack route** `0x1658713c` (`read_states.rs:110`) sends a different body:
+`{manual: true, mention_count: int}`; key `manual` `0x1c44cde`
+(6 bytes, value `0x8000000000000001` = serde true, `0x165871d3–0x165871fd`),
+key `mention_count` `0x5d8a9ab` (13 bytes, value from `[rbx+0x328]`,
+`0x16587224`), POST via transport `0x165fb968` (`0x1658738d`). The path is the same
+`/channels/{}/messages/{}/ack` (`0x186c9ae`). **[fact]**
+
+The response is parsed via the chain `0x1661a389 → 0x1633241a → 0x1631e6ec →
+0x16514822 → 0x17e750b0` (branch of `0x1658757e`, `0x1658793b`). A `{token}`
+response field is **not byte-proven** (the `token` key `0x1b78e6f` has many
+xrefs, but none is unambiguously tied to this parser); the units of
+`last_viewed` (snowflake vs timestamp vs day counter) are **not established**,
+the fill site of `[r14+8]` was not traced.
 
 ### REST API prefix: /api/v9 (TODO #16)
 
@@ -219,12 +246,22 @@ knobs; override availability is unproven. This is the embedded configuration ver
 not an observation of the actual URL; the complete field chain to the transport request,
 localhost and override branches have not been recovered.
 
-### Multipart for a user-account (TODO #15, open)
+### Multipart for a user-account (TODO #15, direct sending refuted statically)
 
-Availability of direct multipart sending **has not been established by static analysis;
-live traffic is required**. The presence of payload_json/files[ and general multipart documentation
-does not prove server permission for a regular account. Phoenix and authenticated
-API requests were not run in this investigation.
+**[fact] The strings `payload_json` (`0x66285de`) and `files[` (`0x18c7eb0`,
+`0x5d5eefc`) each have exactly one association, and both belong to
+`routes/feedback_reports.rs` (function `0x16570617`, path `/feedback-reports`,
+form `payload_json` + `files[` + `logs[`): this is the feedback-report multipart
+upload, not message sending.** No `/channels/{c}/messages` route references
+`payload_json`/`files[`. The message-attachment path in Phoenix is cloud upload:
+POST /channels/{c}/attachments → slots {id, upload_url, upload_filename} →
+storage PUT (module `cloud_upload`, function `0xd805ec1`, calls from
+`ops/media.rs` `0xcb50e44`) → message creation with id/upload_filename.
+**[inference]** Direct multipart message sending by a user account is not
+statically supported; the only multipart form found is feedback reports.
+Server-side availability of such a contract for a user account is
+**not established; a live test with a real account is required**. Phoenix and
+authenticated API requests were not run in this investigation.
 
 ## REST: search, attachments and thread starter, 2026-12-13 (TODO #8–10)
 
@@ -265,28 +302,70 @@ The shared builder does not prove that the private-channel endpoint's server acc
 Filter ranges, negation, server defaults and arguments of all callers have not
 been recovered; additional D:M fields are not claimed as Phoenix serialization.
 
-POST tabs uses `0x16620fb2` (query.rs:236): filters contain a sort pair,
-nonempty content, arrays author_id/mentions/replied_to_user_id/mentions_role_id,
-has/author_type/link_hostname/attachment_extension/attachment_filename/pinned,
-optional mention_everyone/min_id/max_id, **limit=25**, offset clamped to 9975.
-Wrapper `0x16621c5e` adds `tabs`, `track_exact_total_hits`, optional
-`include_nsfw` and nonempty **channel_ids** (plural). The complete nested schema and
-types of tabs/filters elements have not been recovered; this is not a complete JSON model.
+POST tabs has a full body **[fact]**; constructor `0x16622c07` (query.rs:222)
+builds the filters via `0x16620fb2` (query.rs:236) and wraps them:
+
+```text
+POST /users/@me/messages/search/tabs
+{
+  "tabs": { "messages": <filters> },
+  "track_exact_total_hits": <bool, always>,
+  "include_nsfw"?: <bool, omitted at sentinel 2>,
+  "channel_ids"?: [snowflake u64, ...]   // omitted when the list is empty
+}
+```
+
+Wrapper `0x16621c5e` (query.rs:286) keys: `tabs` (`0x1908670`, 4),
+`track_exact_total_hits` (`0x662c9f9`, 22, bool from byte [r15+0x144]),
+`include_nsfw` (`0x662ca0f`, 12, byte [r15+0x147]), `channel_ids`
+(`0x559e7f8`, 11, qword [r15+0xc0]==0 → omitted; u64 array via
+`0x16620a01`). Filters are 16 serializer keys of `0x16620fb2` plus two
+scalars from the constructor:
+
+| Filters key | Type | Source |
+|---|---|---|
+| `sort_by`, `sort_order` | single string | tables `0x186d5c48`/`0x186d5c60`: timestamp/desc, timestamp/asc, relevance/desc |
+| `content` | single string, when nonempty | [r12+0x128], helper `0xac5de15` |
+| `author_id`, `mentions`, `replied_to_user_id` | ARRAY of snowflakes | serializer `0x17c12e10` |
+| `mentions_role_id`, `has`, `author_type`, `link_hostname`, `attachment_extension`, `attachment_filename` | ARRAY of strings | serializer `0x17c12e20` |
+| `pinned` | single bool (any of the Vec) | [r15+0xd0/0xd8], omitted when empty |
+| `mention_everyone` | single bool, sentinel 2 | byte [r15+0x145] |
+| `min_id`, `max_id` | single snowflake string | [r15+0]/[r15+0x10], flags 1 |
+| `offset` | int, clamped to 9975 | dword [r14+0x140] |
+| `limit` | int **= 25** | constant (byte `0x19`, `0x16622dc4`) |
+
+### Search responses: per-field types (addition of 2026-12-13)
+
+**[fact]** Matcher `0x1661d6ac` + deserializer `0x1661dcc2` (jump table
+`0x662c8f8`) define the RawSearchResults fields and their JSON types:
+`total_results` int, `messages` array of arrays, `threads`/`members`/`channels`
+array, `analytics_id` string?, `doing_deep_historical_index` bool,
+`documents_indexed` int?, `cursor` string?. **[fact]** The tabs response has
+outer keys `tabs`/`analytics_id`/`doing_deep_historical_index`/
+`documents_indexed` (matcher `0x1661d7f0`); the tabs map keys are
+**messages/media/pins/links/files** (`0x1661d88a`), and each value is parsed
+as a full RawSearchResults (`0x1661f79f → 0x166207bc → 0x1661dcc2`).
+**[fact]** HTTP 202 is handled only via the **HTTP header retry-after**
+(`0x1655c1df`, string `0x01936d6d`); the snake_case `retry_after`
+(`0x65b9a71`) belongs to the generic FormErrors struct, and there is no literal
+`code:110000` in the binary, so the 202 JSON fields remain D:M on the wire.
 
 ### Search responses: GET and tabs
 
 `0x16622fda` separately checks HTTP **202** at `0x16622fec`, calls
 `0x16622a99` at `0x16622ff6`. The shared HTTP-helper extracts **header retry-after**
 (`0x1655c1df`, string `0x01936d6d`, calls `0x1655c1e9`/`0x1655c1fb`);
-`0x16622a99` converts the floating-point value into a duration. This is not
-proof of JSON `retry_after` or `code:110000`; those remain D:M.
+`0x16622a99` converts the floating-point value into a duration. **[fact] JSON
+fields `retry_after`/`code:110000` are not parsed on this path** (see above); as
+a wire schema they remain D:M.
 
 GET response: `0x16622fda → 0x1661d5d0 → 0x1661d42b → 0x1661d69a →
 0x1661dcc2`. Matcher `0x1661d6ac` recognizes **RawSearchResults**:
 `total_results`, `messages`, `threads`, `members`, `analytics_id`,
 `doing_deep_historical_index`, `documents_indexed`, `cursor`, `channels`.
 An absent total_results receives 0; several collections allow
-an empty default. All optional/default/null variants and types have not been checked.
+an empty default. Per-field JSON types were recovered above; the requiredness
+of individual fields and defaults beyond total_results are not established.
 
 For messages, chain `0x16620867 → 0x1661d946 → 0x1661d078 → 0x1661db60 →
 0x1661d98f` requires an outer JSON array; elements through `0x11dcd930 →
@@ -300,8 +379,8 @@ Selector 2 (`0x1662301a`) uses a different chain: `0x16622fda →
 Matcher `0x16620672 → 0x1661d7f0` recognizes outer `tabs`, `analytics_id`,
 `doing_deep_historical_index`, `documents_indexed`; `0x16620717 → 0x1661d88a`
 recognizes a tabs map with keys **messages/media/pins/links/files**.
-Map parser `0x1661f79f` calls `0x166207bc` for values. Complete types and
-tab requirements have not been recovered. Handler `0x166237a2` separately
+Map parser `0x1661f79f` calls `0x166207bc` for values; each tabs value is a
+full RawSearchResults (see above). Handler `0x166237a2` separately
 distinguishes 200 (`0x166237b2`) and 202 (`0x166237bc`). A GET response is not necessarily tabs.
 
 ### #9: explicit-media and upload slot preparation
@@ -316,7 +395,11 @@ This is a separate operation, not cloud-upload slots.
 `0x165391a3` (attachments.rs:118) is **POST /channels/{c}/attachments**:
 format `0x017a0a71`, use `0x165394cf`; key **files** at
 `0x1653951d`, conversion through `0x163300e1 → 0x165180e8` at `0x1653953d`.
-Fields of files elements, requiredness, null and the 1–10 limit remain D:U.
+**[fact]** The `files` elements are serialized as a generic JSON value
+(`0x165180e8 → 0x17c3e840 → 0x17c2ddf0`, a tagged union), not as a typed
+descriptor; the string `file_size` does not exist as a JSON key in the binary
+(all 13 occurrences are error texts and fields of the rich Attachment model).
+Element fields, requiredness, null and the 1–10 limit remain D:U.
 POST is confirmed by chain `0x1652fd26`: at `0x1652fd6a–0x1652fd7f`,
 the 24-byte method representation is filled with bytes of value 2 and passed to
 `0x165fcf8d` at `0x1652fde1`; vtable `0x186c6c18+0x18 → 0x16594791`
@@ -328,9 +411,21 @@ Response chain `0x1652fd26 → 0x162f5c11 → 0x16349ccf → 0x1661a52d →
 **AttachmentUploadSlots**. It requires outer **attachments** (matcher
 `0x1637ceeb`, missing-field `0x1649d9bc`, duplicate-field `0x1649d9d4`).
 This is a JSON array (`0x1650955e → 0x163b7200 → 0x1639592d`); elements are read by
-`0x164e9c1f → 0x1636c7cf → 0x1649cda6`. Wrapper `{attachments:[...]}`
-is confirmed by B; element fields id/upload_url/upload_filename remain D:U.
-Storage PUT, multipart, message creation and server codes are not analyzed here.
+`0x164e9c1f → 0x1636c7cf → 0x1649cda6`. **[fact]** The element fields are all
+JSON strings: `id` (`0x1936806`, Option sentinel -2), `upload_url`
+(`0x6623142`, sentinel -1), `upload_filename` (`0x19b5d0a`, sentinel -1); the
+field names are proven in the missing-field branches `0x1649d4cb/0x1649d4b5/0x1649d4c0`.
+The wrapper `{attachments:[{id, upload_url, upload_filename}]}` is closed by B.
+
+Storage PUT is reachable: the `cloud_upload` module (`0xd805ec1`, 4227 bytes;
+calls from `ops/media.rs` `0xcb50e44`), the PUT method is recognized by the parser,
+and `upload_url`/`upload_filename` from the slot are threaded onward
+(`0x164c8b43` etc.). **[inference]** The standard sequence is: POST
+attachments → PUT of raw bytes to `upload_url` → create the message with
+{id, filename, uploaded_filename}. The exact PUT request construction
+(method + upload_url + raw body) inside `0xd805ec1` was **not** reduced to a
+single instruction sequence [unresolved]. Multipart and server codes are not
+analyzed here.
 
 ### #10: endpoints.rs:536: thread starter through the message list
 
@@ -339,13 +434,20 @@ At `0x151e1410`, it calls `0x15190dc0` (client.rs:3266), which uses
 format **/channels/{}/messages** (`0x018a8eda`, use `0x15190fe5`)
 and passes the request through `0x150d1900` at `0x151910d5`. The shared list-builder
 contains query limit/before/after/around (`0x15190e6e`, `0x15190f99`,
-`0x15190f1b`, `0x15190f5a`). The original call has selector 3 at `0x151e135e`,
-ID from `[rbx+0x18]` at `0x151e135a`; the correspondence of the selector to one of
-before/after/around was not checked; the specific query of this call is not established.
+`0x15190f1b`, `0x15190f5a`). **[fact] Selector 3 = `around`**: jump table
+`0x5d7d21c` is decoded: idx0→limit (`0x15190e9d`), idx1→before
+(`0x15190f79`, key `0x192eb57`), idx2→after (`0x15190efb`, key `0x192eb5d`),
+idx3→around (`0x15190f3a`, key `0x192eb62`, 6 bytes); the original call has
+selector 3 at `0x151e135e`, ID from `[rbx+0x18]` at `0x151e135a`.
+The query of this call is **GET /channels/{c}/messages?limit=1&around={m}**
+(limit=1 is **[inference]**: `mov word [rbx+0x3d8],0x100` at `0x151e1379`
+yields byte 1; other list-builder callers may pass a different value).
 
-Records are iterated with stride `0x2b0` (`0x151e1846`); the ID is compared at
-`0x151e18c2`; string **thread starter parent** is loaded at `0x151e1793`
-from `0x05d93cba`. The result is associated with `0x1554b9c0` (ops/threads.rs:434).
-All error branches, a missing record, the exact helper result and arguments of
-the specific list request have not been recovered. The earlier tooling blocker
-is resolved; this does not claim complete recovery of the contract.
+**[fact]** The result is a Vec of messages (stride `0x2b0`, `0x151e1846`); each
+ID is compared with the target at +0x1e8 (`0x151e18c2`); the found message is
+copied and passed to `0x1554b9c0` (`ops/threads.rs:434`, tail call
+`0x151e1af1`). The string **thread starter parent** is loaded at `0x151e1793`
+from `0x05d93cba`: it is a tracing label, not a wire field. **[inference]** The
+helper returns the thread's starter message (a thread's ID equals its starter
+message ID). Error branches and the missing-record case have not been recovered.
+**Item #10 is closed.**

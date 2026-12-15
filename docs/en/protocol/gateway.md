@@ -139,19 +139,23 @@ only for positive immediates missed codes. A separate formatter
 4 RateLimited, 5 InvalidConfiguration, 6 GoingAway, 7 ConnectionLost,
 8 Other, 9 TlsUnavailable. The formatter is connected to debug `Closed code reason` /
 `Reconnecting code reason in_ms retry_at_ms` through slots `0x1830d460/0x1830d480`.
-**The full propagation of the close handler result through events into this formatter has not
-been traced**, so the names are not presented as a conclusively proven typing of its
-reason byte. The handler branch producing byte 9 was not found.
+The reason byte from the close handler is copied unchanged (`0x16295b57`,
+`0x16295b8f`), so in the traced window **byte N == name N**. The handler
+branch producing byte 9 (TlsUnavailable) was not found.
 
-4004 checks optional S+0x420 and compares it with S+0x180; the meaning of the objects
-has not been recovered. If absent/the comparison is true, it calls `0x1628ff20`,
+4004 checks optional S+0x420 and compares it with S+0x180 via
+`0x17e3ef30` (byte-wise comparison of two heap objects, `0x162917fc`);
+the meaning of the objects has not been recovered. If absent/the comparison is true, it calls `0x1628ff20`,
 produces tag=1, byte=0; if the comparison is false, the same reset and clearing of S+0x420 occur,
 but with tag=0, byte=0, delay=0, extra flag=1. The wrapper publishes different
-variants 12/14; final event names have not been established. Therefore,
-"4004 always permanently stops reconnect" is unproven.
+variants 12/14; final event names have not been established. Tag=1 leads to a full
+connection teardown (`0x1594ad1a`), tag=0 to continuing the reconnect loop
+(`0x1594a994`); the string `gateway closed with non-retryable code ` is at `0x1853fd8`.
+Therefore **4004 stops reconnect conditionally, not unconditionally**: it stops
+when S+0x420 == null or S+0x420 == S+0x180, otherwise it retries with delay 0.
 
-The normal path writes a delay-like result at out+8; the backoff/jitter formula has not
-been recovered. When S+0x3f0>=5 and S+0x328!=3, it clears stored fields S+0x1b8/+0x1c8
+The normal path writes a delay-like result at out+8; the backoff/jitter formula
+was recovered below (continuation of #3). When S+0x3f0>=5 and S+0x328!=3, it clears stored fields S+0x1b8/+0x1c8
 (`0x162918e5–0x1629191a`). For 1001, flag out+2 equals **count==3**, not >=3;
 the effect of the flag and input r8b has not been established.
 
@@ -160,6 +164,40 @@ host zstd fallback and writes mode 1 at `0x16291731`; reason byte 8 follows.
 A separate local decode fallback `0x1628da30`, conditional on mode 2, writes mode 1
 at `0x1628de01`; call from the transport loop `0x1524e6b6 → [0x18bc1b28]`.
 The different states 2/3 and host/local failures must not be conflated.
+
+### #3 (continued): reason enum to formatter, backoff and retry policy
+
+Follow-up static analysis session (Capstone/objdump, addresses are ELF vaddr):
+
+- **[fact] The code to name mapping is closed.** Handler `0x162914e0` emits
+  reason bytes: 4006→2 (InvalidSession), 4007→1 (InvalidSeq), 4008→4
+  (RateLimited), 4009→3 (SessionTimeout), 4005 and others→8 (Other),
+  4010–4014→5 (InvalidConfiguration), 1001→6 (GoingAway), no code→7
+  (ConnectionLost), 4004→0 (conditional, see above). This **matches** the
+  documented Discord close-code meanings (4006 invalid session, 4007 invalid
+  seq, 4008 rate limited, 4009 session timed out); only 4005 and 4010–4014
+  are collapsed into generic buckets. The earlier note about "scrambled
+  codes" was wrong and has been removed. The byte is copied into the event
+  without transformation (`0x16295b57`, `0x16295b8f`), and the formatter
+  `0x0fe7b76c` indexes the name directly, so byte N == name N. The producer
+  of byte 9 (TlsUnavailable) is **[unresolved]**.
+- **[fact] Backoff engine `0x17e01a00`** (state at rdi = &S+0x3d8:
+  min@+0, base@+8, current@+0x10, counter@+0x18):
+  `delay' = clamp(trunc(delay * jitter), min, base)`,
+  `jitter = 2*clamp01(rand) + 1` in [1.0, 3.0]
+  (`0x17e01a1f–0x17e01a3b`; NaN/Inf → 2.0 at `0x17e01a15`). Reset on
+  reconnect: current = min, counter = 0 (`0x1594a875`, `0x1594a86b`).
+  The numeric values of min/base are **[unresolved]** (initialized at
+  construction). The packed doubles [180.0, 2880.0] at `0x1745930` are the
+  u64→f64 conversion magic (0x45340000/0x43340000), **not** backoff limits.
+- **[fact] retry_at_ms = now + delay**: `0x16295b70` reads a monotonic clock
+  (`0x178f6358`), `0x16295b76` adds the delay, the result is stored in the
+  event fields; the debug string `Reconnecting code reason in_ms retry_at_ms`
+  is at `0x4243676`. The unit (ms vs ns) is **[unresolved]**.
+- **Item #3 verdict: partially closed.** Closed: reason enum to formatter
+  mapping, the backoff formula, retry_at_ms and the conditional nature of
+  4004; still open: the numeric min/base, the producer of byte 9 and the
+  exact event names / the meaning of fields S+0x180/S+0x420.
 
 ### #1 and #4: what remains open
 

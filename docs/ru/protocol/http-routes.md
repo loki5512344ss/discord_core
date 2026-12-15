@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | Создать/открыть DM | `POST` **D:C** | `/users/@me/channels` **S**, **D:C** | Нет документированных **D:C** | JSON `recipients: snowflake[]`, для DM ровно один другой пользователь. Альтернатива `recipient_id: snowflake` помечена deprecated **D:C**. Тело Phoenix не восстановлено | Объект приватного `Channel`; при существующем DM возвращается он **D:C** |
 | Список DM/приватных каналов | `GET` **D:C** | `/users/@me/channels` **S**, **D:C** | Нет документированных **D:C** | Нет **D:C** | `Channel[]` активных приватных каналов, включая group DM; это не полный архив всех прежних DM **D:C** |
-| Создать тред из сообщения | `POST` **B**, **D:C** | `/channels/{c}/messages/{m}/threads` **B: vaddr 0x165e003b, Ghidra 0x166e003b**, **D:C** | Нет документированных **D:C** | **B:** `name: string`, `auto_archive_duration: int`, `type?: int`, `location?: неизвестный тип`, общий `CreateThread`, разбор 2026-12-13 ниже. **D:C:** `name` (1–100), `auto_archive_duration?` (60/1440/4320/10080), `rate_limit_per_user?` (0–21600); это отдельная документированная схема | `Channel` треда; ID треда равен `m`; тип 11 для text, 10 для news **D:C** |
+| Создать тред из сообщения | `POST` **B**, **D:C** | `/channels/{c}/messages/{m}/threads` **B: vaddr 0x165e003b, Ghidra 0x166e003b**, **D:C** | Нет документированных **D:C** | **B:** `name: string`, `auto_archive_duration: int`, `type?: int`, `location?: string` (необязательная JSON-строка), общий `CreateThread`, разбор 2026-12-13 ниже. **D:C:** `name` (1–100), `auto_archive_duration?` (60/1440/4320/10080), `rate_limit_per_user?` (0–21600); это отдельная документированная схема | `Channel` треда; ID треда равен `m`; тип 11 для text, 10 для news **D:C** |
 | Создать тред без сообщения | `POST` **B**, **D:C** | `/channels/{c}/threads` **B: vaddr 0x165df3e7, Ghidra 0x166df3e7**, **D:C** | Нет документированных **D:C** | **B:** тот же `CreateThread`: `name`, `auto_archive_duration` всегда, `type?`, `location?`. **D:C:** `name`, `auto_archive_duration?`, `rate_limit_per_user?`, `type` (11 public / 12 private), `invitable?`; обязательность `type` в v10 — утверждение документации, не сериализатора | `Channel` треда **D:C**. Для forum/media документация дополнительно описывает `message` и `applied_tags` |
 | Вступить в тред | `PUT` **D:C** | `/channels/{c}/thread-members/@me` **D:C**; S содержит только фрагмент `/thread-members` | Функционально обязательных нет **D:C** | Нет **D:C** | `204`, пусто; тред должен быть неархивным **D:C** |
 | Выйти из треда | `DELETE` **D:C** | `/channels/{c}/thread-members/@me` **D:C** | Функционально обязательных нет **D:C** | Нет **D:C** | `204`, пусто; тред должен быть неархивным **D:C** |
@@ -23,7 +23,7 @@
 | Загрузить байты cloud-вложения | `PUT` **D:U** | Точный `upload_url` из предыдущего ответа; отдельный storage URL **D:U** | Уже включены в выданный URL **D:U** | Сырые байты файла, **не multipart** **D:U** | Документация не задаёт точную схему/единственный код успешного ответа storage. Затем создать/изменить сообщение с `attachments: [{id, filename, uploaded_filename: upload_filename}]` **D:U** |
 | Поиск в guild | `GET` **D:M** | `/guilds/{g}/messages/search` **D:M**; S содержит `/messages/search` | Общая схема поиска ниже **D:M** | Нет **D:M** | SearchResult либо `202` indexing-pending, см. ниже **D:M** |
 | Поиск в приватном канале | `GET` **D:M** | `/channels/{c}/messages/search` **D:M** | Общая схема поиска ниже, без `channel_id` **D:M** | Нет **D:M** | SearchResult либо `202` indexing-pending **D:M**. Документация описывает этот endpoint именно для private channel; guild-channel ищется guild endpoint с `channel_id` |
-| Отметить сообщение прочитанным (ack) | `POST` **B**, **D:A** | `/channels/{c}/messages/{m}/ack` **B: 0x1658757e**, **D:A** | Нет документированных **D:A** | **B:** `token: string/null` всегда, `last_viewed?: int`, `flags?: int`. **D:A:** также `manual?`, `mention_count?`, token необязателен в серверном контракте; единицы last_viewed — дни с Discord epoch **D:A**, не B | JSON `{token: string/null}` **D:A**; нельзя требовать только пустой `204` |
+| Отметить сообщение прочитанным (ack) | `POST` **B**, **D:A** | `/channels/{c}/messages/{m}/ack` **B: 0x1658757e**, **D:A** | Нет документированных **D:A** | **B:** `token: string/null` всегда, `last_viewed?: int`, `flags?: int` (маршрут `0x1658757e`); второй маршрут ack `0x1658713c` шлёт `{manual: true, mention_count: int}`. **D:A:** token необязателен в серверном контракте; единицы last_viewed — дни с Discord epoch **D:A**, не B; ответ `{token}` байтом не доказан | JSON `{token: string/null}` **D:A**; нельзя требовать только пустой `204` |
 | Индикатор набора | `POST` **D:C** | `/channels/{c}/typing` **D:C**; S содержит `/typing` | Нет документированных **D:C** | Нет **D:C** | Обычно `204`, пусто; при per-user cooldown — `200` с `{message_send_cooldown_ms?: number, thread_create_cooldown_ms?: number}` **D:C** |
 
 Для emoji используется percent-encoding UTF-8 как одного path segment: Unicode emoji либо custom `name:id`. `reaction_type` в пути удаления — 0 regular / 1 burst. В проверенной странице D:M удаление **содержит** этот сегмент; совместимость варианта без него с Phoenix или текущим API здесь не установлена.
@@ -101,7 +101,7 @@ SearchResult (**D:M**): `{total_results: int, messages: Message[][], doing_deep_
 | `name` | `0x01913328`; 4 | ключ `0x16370fc7`, вызов `0x16370fd7` | Всегда, JSON string; цепочка `0x17cc12e0 → 0x17c54e00` |
 | `type` | `0x01913e08`; 4 | проверка `0x16370f5a–0x16370f64`, ключ `0x16370fec` | Optional, пропуск при word body+0x34 = `0xfffe`; при наличии JSON integer из u16, без null |
 | `auto_archive_duration` | `0x055936ef`; 21 | ключ `0x16371008`, вызов `0x16371015` | Всегда на успешном пути, JSON integer из dword body+0x30 (`0x17cc1970 → 0x17ce1870`) |
-| `location` | `0x018fb4d8`; 8 | проверка `0x16370f6b`, ключ `0x1637104d` | Optional, пропуск при qword body+0x18 = -1; тип/вложенная схема не восстановлены |
+| `location` | `0x018fb4d8`; 8 | проверка `0x16370f6b`, ключ `0x1637104d`, гейт `0x16371043` | Optional JSON string, пропуск при qword body+0x18 = -1; цепочка `0x1622838f` (null при -1) → `0x11dcfc66` → `0x11301955` (serde string) |
 
 Полный успешный путь `0x16370f45–0x1637109e` содержит ровно эти четыре ключа.
 `rate_limit_per_user`, `invitable`, `message`, `applied_tags` в нём отсутствуют.
@@ -109,9 +109,10 @@ SearchResult (**D:M**): `{total_results: int, messages: Message[][], doing_deep_
 Phoenix. Нельзя гарантировать отсутствие `type` в message-based вызове: обе
 функции используют один сериализатор, значения всех вызывающих мест не разобраны.
 Обязательность `auto_archive_duration` здесь — поведение сериализатора, не
-требование сервера. Диапазоны, дефолты, фактические значения и схема `location`
-**не установлены статическим анализом, нужен живой трафик** либо отдельный
-дальнейший разбор типов и вызывающих мест.
+требование сервера. `location` — **необязательная JSON-строка** (не объект/int/enum),
+пропускается при sentinel -1; её смысловое содержимое (snowflake vs произвольная
+строка) **не установлено статическим анализом, нужен живой трафик**. Диапазоны,
+дефолты и фактические значения остальных полей также не установлены.
 
 ### #12 — PATCH треда через /channels/{c}
 
@@ -166,8 +167,20 @@ POST /messages-log/guild-channels/get
 Второй ключ собирается из `0x05d926df`/`0x05d926ef` и суффикса `l_id`, длина
 36, сериализация `0x158f8632`. В helper ключ форматируется десятично по
 `0x1506fa67`; значение проходит `0x1632ff6d → 0x177da508 → 0x17e6b340`
-и становится **строковым** JSON variant, не integer. Ответ, код успеха,
-дефолты, лимиты и доступность endpoint не восстановлены.
+и становится **строковым** JSON variant, не integer. Параллельный маршрут
+**`/messages-log/private-channels/get`** присутствует в строках рядом с
+guild-вариантом.
+
+Ответ разбирается внутри endpoint: `0x158f8948` (empty-body ветвь) →
+`0x165faefe` (`0x158f89c1`, читает тело по `[rdi+0x38]`/`[rdi+0x40]`, парсит
+через `0x17db5120`, обходит через `0x17e28c90` с jump table `0x67e27e4`) →
+map-closure `0x1595bf60` (`0x158f8a2a`) → `0x14f378f0`/`0x14f37a00` →
+`0x15034540`. Вызывающая функция — `0x15871420` (`ops/background/sync.rs:227`,
+вызов по `0x15871644`). **[факт]** Вероятная форма ответа — map по ID канала
+со списками сообщений **[вывод]**; точные имена полей и тип элементов
+**[не установлено]** (десериализатор — общий serde machinery, элемент не
+привязан к общей модели Message). Код успеха, дефолты, лимиты и доступность
+endpoint не восстановлены.
 
 ### #14 — прямая привязка сериализатора к message ack
 
@@ -192,6 +205,20 @@ POST /messages-log/guild-channels/get
 `last_viewed`, значения битов flags, ограничения и ответ остаются источником
 **D:A**, а не результатом этих инструкций. Необязательность token у сервера
 также не следует из сериализатора Phoenix, который записывает его всегда.
+
+**Второй маршрут ack** `0x1658713c` (`read_states.rs:110`) отправляет другое
+тело: `{manual: true, mention_count: int}` — ключ `manual` `0x1c44cde`
+(6 байт, значение `0x8000000000000001` = serde true, `0x165871d3–0x165871fd`),
+ключ `mention_count` `0x5d8a9ab` (13 байт, значение из `[rbx+0x328]`,
+`0x16587224`), POST через transport `0x165fb968` (`0x1658738d`). Путь тот же
+`/channels/{}/messages/{}/ack` (`0x186c9ae`). **[факт]**
+
+Ответ разбирается по цепочке `0x1661a389 → 0x1633241a → 0x1631e6ec →
+0x16514822 → 0x17e750b0` (ветвь `0x1658757e`, `0x1658793b`). Поле `{token}`
+в ответе байтом **не доказано** (ключ `token` `0x1b78e6f` имеет много xref,
+но ни один однозначно не привязан к этому parser); единицы `last_viewed`
+(snowflake vs timestamp vs счётчик дней) **не установлены** — сайт заполнения
+`[r14+8]` не прослежен.
 
 ### REST API prefix — /api/v9 (TODO #16)
 
@@ -219,12 +246,23 @@ knobs; доступность override не доказана. Это встро�
 не наблюдение фактического URL; полная цепочка поля до transport request,
 localhost и override-ветки не восстановлены.
 
-### Multipart для user-account (TODO #15, открыто)
+### Multipart для user-account (TODO #15, статически опровергнута прямая отправка)
 
-Доступность прямой multipart-отправки **не установлена статическим анализом,
-нужен живой трафик**. Наличие payload_json/files[ и общей multipart-документации
-не доказывает разрешение сервера обычному аккаунту. Phoenix и авторизованные
-API-запросы в этом исследовании не запускались.
+**[факт] Строки `payload_json` (`0x66285de`) и `files[` (`0x18c7eb0`,
+`0x5d5eefc`) имеют ровно по одной привязке и обе относятся к
+`routes/feedback_reports.rs` (функция `0x16570617`, путь `/feedback-reports`,
+форма `payload_json` + `files[` + `logs[`) — это multipart загрузки
+feedback-отчётов, а не отправки сообщения.** В маршрутах
+`/channels/{c}/messages` нет ни одной ссылки на `payload_json`/`files[`.
+Путь вложений в сообщении у Phoenix — cloud upload:
+POST /channels/{c}/attachments → слоты {id, upload_url, upload_filename} →
+storage PUT (модуль `cloud_upload`, фция `0xd805ec1`, вызовы из
+`ops/media.rs` `0xcb50e44`) → создание сообщения с id/upload_filename.
+**[вывод]** Прямая multipart-отправка сообщения пользовательским аккаунтом
+статически не подтверждена; единственный найденный multipart-формат —
+feedback-reports. Доступность такого контракта на сервере для user-account
+**не установлена, нужен живой тест с реального аккаунта**. Phoenix и
+авторизованные API-запросы в этом исследовании не запускались.
 
 ## REST: поиск, attachments и thread starter — 2026-12-13 (TODO #8–10)
 
@@ -265,28 +303,70 @@ endpoint. GET `limit` и `track_exact_total_hits` в этом успешном �
 Диапазоны фильтров, отрицание, server defaults и аргументы всех callers не
 восстановлены; дополнительные поля D:M не объявляются сериализацией Phoenix.
 
-POST tabs использует `0x16620fb2` (query.rs:236): filters содержат sort-пару,
-непустой content, массивы author_id/mentions/replied_to_user_id/mentions_role_id,
-has/author_type/link_hostname/attachment_extension/attachment_filename/pinned,
-optional mention_everyone/min_id/max_id, **limit=25**, offset с clamp до 9975.
-Обёртка `0x16621c5e` добавляет `tabs`, `track_exact_total_hits`, optional
-`include_nsfw` и непустой **channel_ids** (plural). Полная вложенная схема и
-типы элементов tabs/filters не восстановлены; это не полная JSON-модель.
+POST tabs — полный body **[факт]**, конструктор `0x16622c07` (query.rs:222)
+собирает filters через `0x16620fb2` (query.rs:236) и оборачивает их:
+
+```text
+POST /users/@me/messages/search/tabs
+{
+  "tabs": { "messages": <filters> },
+  "track_exact_total_hits": <bool, всегда>,
+  "include_nsfw"?: <bool, пропуск при sentinel 2>,
+  "channel_ids"?: [snowflake u64, ...]   // пропуск при пустом списке
+}
+```
+
+Ключи обёртки `0x16621c5e` (query.rs:286): `tabs` (`0x1908670`, 4),
+`track_exact_total_hits` (`0x662c9f9`, 22, bool из byte [r15+0x144]),
+`include_nsfw` (`0x662ca0f`, 12, byte [r15+0x147]), `channel_ids`
+(`0x559e7f8`, 11, qword [r15+0xc0]==0 → пропуск; массив u64 через
+`0x16620a01`). Filters — 16 ключей сериализатора `0x16620fb2` плюс два
+скаляра из конструктора:
+
+| Ключ filters | Тип | Источник |
+|---|---|---|
+| `sort_by`, `sort_order` | single string | таблицы `0x186d5c48`/`0x186d5c60`: timestamp/desc, timestamp/asc, relevance/desc |
+| `content` | single string, при непустом | [r12+0x128], helper `0xac5de15` |
+| `author_id`, `mentions`, `replied_to_user_id` | ARRAY snowflake | сериализатор `0x17c12e10` |
+| `mentions_role_id`, `has`, `author_type`, `link_hostname`, `attachment_extension`, `attachment_filename` | ARRAY string | сериализатор `0x17c12e20` |
+| `pinned` | single bool (any из Vec) | [r15+0xd0/0xd8], пропуск при пустом |
+| `mention_everyone` | single bool, sentinel 2 | byte [r15+0x145] |
+| `min_id`, `max_id` | single snowflake-string | [r15+0]/[r15+0x10], флаги 1 |
+| `offset` | int, clamp до 9975 | dword [r14+0x140] |
+| `limit` | int **= 25** | константа (байт `0x19`, `0x16622dc4`) |
+
+### Ответы поиска: per-field типы (дополнение 2026-12-13)
+
+**[факт]** Matcher `0x1661d6ac` + десериализатор `0x1661dcc2` (jump table
+`0x662c8f8`) задают поля RawSearchResults и их JSON-типы: `total_results` int,
+`messages` array of arrays, `threads`/`members`/`channels` array,
+`analytics_id` string?, `doing_deep_historical_index` bool,
+`documents_indexed` int?, `cursor` string?. **[факт]** Ответ tabs:
+внешние ключи `tabs`/`analytics_id`/`doing_deep_historical_index`/
+`documents_indexed` (matcher `0x1661d7f0`); tabs map ключи
+**messages/media/pins/links/files** (`0x1661d88a`), каждое значение парсится
+как полный RawSearchResults (`0x1661f79f → 0x166207bc → 0x1661dcc2`).
+**[факт]** 202 обрабатывается только через **HTTP header retry-after**
+(`0x1655c1df`, строка `0x01936d6d`); snake_case `retry_after`
+(`0x65b9a71`) относится к общей структуре ошибок FormErrors, а литерала
+`code:110000` в бинарнике нет — JSON-поля 202-ответа остаются D:M.
 
 ### Ответы поиска: GET и tabs
 
 `0x16622fda` отдельно проверяет HTTP **202** по `0x16622fec`, вызывает
 `0x16622a99` по `0x16622ff6`. Общий HTTP-helper извлекает **header retry-after**
 (`0x1655c1df`, строка `0x01936d6d`, вызовы `0x1655c1e9`/`0x1655c1fb`),
-`0x16622a99` превращает floating-point значение в duration. Это не
-доказательство JSON `retry_after` или `code:110000`; они остаются D:M.
+`0x16622a99` превращает floating-point значение в duration. **[факт] JSON-поля
+`retry_after`/`code:110000` в этом пути не парсятся** (см. выше); как wire-схема
+они остаются D:M.
 
 GET response: `0x16622fda → 0x1661d5d0 → 0x1661d42b → 0x1661d69a →
 0x1661dcc2`. Matcher `0x1661d6ac` распознаёт **RawSearchResults**:
 `total_results`, `messages`, `threads`, `members`, `analytics_id`,
 `doing_deep_historical_index`, `documents_indexed`, `cursor`, `channels`.
 Отсутствующий total_results получает 0, несколько коллекций допускают
-пустой default. Все optional/default/null-варианты и типы не проверены.
+пустой default. Per-field JSON-типы восстановлены выше; обязательность
+отдельных полей и defaults, кроме total_results, не установлены.
 
 Для messages цепочка `0x16620867 → 0x1661d946 → 0x1661d078 → 0x1661db60 →
 0x1661d98f` требует внешний JSON array; элементы через `0x11dcd930 →
@@ -300,8 +380,8 @@ Selector 2 (`0x1662301a`) использует другую цепочку: `0x1
 Matcher `0x16620672 → 0x1661d7f0` распознаёт внешние `tabs`, `analytics_id`,
 `doing_deep_historical_index`, `documents_indexed`; `0x16620717 → 0x1661d88a`
 распознаёт tabs map с ключами **messages/media/pins/links/files**.
-Parser map `0x1661f79f` вызывает `0x166207bc` для значений. Полные типы и
-обязательность вкладок не восстановлены. Handler `0x166237a2` отдельно
+Parser map `0x1661f79f` вызывает `0x166207bc` для значений; каждое значение
+tabs — полный RawSearchResults (см. выше). Handler `0x166237a2` отдельно
 различает 200 (`0x166237b2`) и 202 (`0x166237bc`). GET-ответ не обязательно tabs.
 
 ### #9 — explicit-media и подготовка upload slots
@@ -316,7 +396,11 @@ PATCH-константа `0x01985b78` передаётся по `0x16538705` в 
 `0x165391a3` (attachments.rs:118) — **POST /channels/{c}/attachments**:
 формат `0x017a0a71`, использование `0x165394cf`; ключ **files** по
 `0x1653951d`, конверсия через `0x163300e1 → 0x165180e8` по `0x1653953d`.
-Поля элементов files, обязательность, null и лимит 1–10 остаются D:U.
+**[факт]** Элементы `files` сериализуются как generic JSON value
+(`0x165180e8 → 0x17c3e840 → 0x17c2ddf0`, tagged-union), а не как типизированный
+descriptor; строка `file_size` в бинарнике отсутствует как JSON-ключ (все 13
+вхождений — тексты ошибок и поля rich-модели Attachment). Поля элементов,
+обязательность, null и лимит 1–10 остаются D:U.
 POST подтверждён цепочкой `0x1652fd26`: по `0x1652fd6a–0x1652fd7f`
 24-байтное представление метода заполнено байтами 2 и передано в
 `0x165fcf8d` по `0x1652fde1`; vtable `0x186c6c18+0x18 → 0x16594791`
@@ -328,9 +412,20 @@ Response-цепочка `0x1652fd26 → 0x162f5c11 → 0x16349ccf → 0x1661a52d
 **AttachmentUploadSlots**. Он требует внешнее **attachments** (matcher
 `0x1637ceeb`, missing-field `0x1649d9bc`, duplicate-field `0x1649d9d4`).
 Это JSON array (`0x1650955e → 0x163b7200 → 0x1639592d`), элементы читает
-`0x164e9c1f → 0x1636c7cf → 0x1649cda6`. Обёртка `{attachments:[...]}`
-подтверждена B; поля элементов id/upload_url/upload_filename остаются D:U.
-Storage PUT, multipart, создание сообщения и серверные коды здесь не разобраны.
+`0x164e9c1f → 0x1636c7cf → 0x1649cda6`. **[факт] Поля элемента — все JSON
+string: `id` (`0x1936806`, Option sentinel -2), `upload_url` (`0x6623142`,
+sentinel -1), `upload_filename` (`0x19b5d0a`, sentinel -1)**; имена полей
+подтверждены в missing-field ветках `0x1649d4cb/0x1649d4b5/0x1649d4c0`.
+Обёртка `{attachments:[{id, upload_url, upload_filename}]}` закрыта B.
+
+Storage PUT достижим: модуль `cloud_upload` (`0xd805ec1`, 4227 байт;
+вызовы из `ops/media.rs` `0xcb50e44`), метод PUT распознан парсером, а
+`upload_url`/`upload_filename` из слота пробрасываются далее
+(`0x164c8b43` и др.). **[вывод]** Стандартная последовательность: POST
+attachments → PUT сырых байтов на `upload_url` → создание сообщения с
+{id, filename, uploaded_filename}. Точная конструкция PUT-запроса
+(method + upload_url + raw body) внутри `0xd805ec1` до одной инструкции
+**не доведена** [не установлено]. Multipart и серверные коды здесь не разобраны.
 
 ### #10 — endpoints.rs:536: thread starter через список сообщений
 
@@ -339,13 +434,19 @@ Storage PUT, multipart, создание сообщения и серверны�
 формат **/channels/{}/messages** (`0x018a8eda`, использование `0x15190fe5`)
 и передаёт запрос через `0x150d1900` по `0x151910d5`. Общий list-builder
 содержит query limit/before/after/around (`0x15190e6e`, `0x15190f99`,
-`0x15190f1b`, `0x15190f5a`). У исходного вызова selector 3 по `0x151e135e`,
-ID из `[rbx+0x18]` по `0x151e135a`; соответствие selector одному из
-before/after/around не проверено, конкретный query этого вызова не установлен.
+`0x15190f1b`, `0x15190f5a`). **[факт] Selector 3 = `around`**: jump table
+`0x5d7d21c` декодирована — idx0→limit (`0x15190e9d`), idx1→before
+(`0x15190f79`, ключ `0x192eb57`), idx2→after (`0x15190efb`, ключ `0x192eb5d`),
+idx3→around (`0x15190f3a`, ключ `0x192eb62`, 6 байт); у исходного вызова
+selector 3 записан по `0x151e135e`, ID из `[rbx+0x18]` по `0x151e135a`.
+Запрос этого вызова: **GET /channels/{c}/messages?limit=1&around={m}**
+(limit=1 — **[вывод]**: `mov word [rbx+0x3d8],0x100` по `0x151e1379` даёт
+байт 1; другие вызовы list-builder могут передавать иное).
 
-Записи перебираются со stride `0x2b0` (`0x151e1846`), ID сравнивается по
-`0x151e18c2`; строка **thread starter parent** загружается по `0x151e1793`
-из `0x05d93cba`. Результат связан с `0x1554b9c0` (ops/threads.rs:434).
-Все ветви ошибок, отсутствие записи, точный результат helper и аргументы
-конкретного list-запроса не восстановлены. Прежний инструментальный blocker
-снят; полное восстановление контракта этим не заявляется.
+**[факт]** Результат — Vec сообщений (stride `0x2b0`, `0x151e1846`), ID
+каждого сравнивается с целевым по +0x1e8 (`0x151e18c2`); найденное сообщение
+копируется и уходит в `0x1554b9c0` (`ops/threads.rs:434`, tail call
+`0x151e1af1`). Строка **thread starter parent** загружается по `0x151e1793`
+из `0x05d93cba` — это tracing-м label, не wire-поле. **[вывод]** Helper
+возвращает стартовое сообщение треда (ID треда = ID его starter message).
+Ветви ошибок и отсутствие записи не восстановлены. **Пункт #10 закрыт.**
